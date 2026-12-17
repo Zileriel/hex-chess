@@ -1,28 +1,8 @@
 import { Position, VALUE, CENTER, typeOf, colorOf } from "./position.js";
-import { cells } from "../core/board.js";
+import { evaluate } from "./eval.js";
 
 export const INF = 100000;
 export const MATE = 30000;
-
-const CEN = cells.map((q) => {
-  const dc = Math.abs(q.c - 5),
-    dy = Math.abs(q.y);
-  return 6 - (dc + Math.max(0, (dy - dc) / 2));
-});
-
-export function evaluate(pos) {
-  let v = 0;
-  for (let i = 0; i < 91; i++) {
-    const p = pos.b[i];
-    if (!p) continue;
-    const t = typeOf(p),
-      c = colorOf(p);
-    let x = VALUE[t] + CEN[i] * CENTER[t];
-    if (VALUE[t] === 100) x += (c ? 10 - cells[i].y : cells[i].y + 10) * 3.1;
-    v += c === pos.side ? x : -x;
-  }
-  return v;
-}
 
 export class Searcher {
   constructor(bits = 20) {
