@@ -871,7 +871,7 @@
       <div id="bw">
         <div id="evalrail"><div id="evalfill"></div></div>
         <div id="evalscore">0.0</div>
-        <svg id="bd" xmlns="http:
+        <svg id="bd" xmlns="http://www.w3.org/2000/svg"></svg>
       </div>
       <aside class="side">
         <div class="card pl" id="top"></div>
@@ -896,7 +896,7 @@
         H = (c) => 11 - Math.abs(c - 5),
         S = 40,
         SQ = Math.sqrt(3) / 2,
-        NS = "http:
+        NS = "http://www.w3.org/2000/svg",
         $ = (s) => document.querySelector(s);
       const cells = [],
         grid = new Int16Array(253).fill(-1);
@@ -915,7 +915,7 @@
         },
         cn = (i) => FILES[cells[i].c] + cells[i].r,
         mir = (i) => at(cells[i].c, -cells[i].y);
-      
+
       const D = [
         [0, 2],
         [1, 1],
@@ -1041,7 +1041,7 @@
           sg: "",
         };
       }
-      
+
       function att(b, i, c) {
         const r = R[i];
         for (const a of KN[i]) {
@@ -1190,11 +1190,11 @@
       const inChk = (st) => att(st.b, st.kp[st.s], 1 - st.s);
       function sig(st) {
         const board = st.b.map((p) => (p ? p.t + p.c : ".")).join("");
-        
+
         const ep = st.ep >= 0 && legal(st).some((m) => m.k === 2) ? st.ep : -1;
         return st.s + "|" + board + "|c" + st.cr + "|e" + ep;
       }
-      
+
       const CEN = cells.map((q) => {
         const dc = Math.abs(q.c - 5),
           dy = Math.abs(q.y);
@@ -1225,7 +1225,7 @@
           v += p.c === st.s ? x : -x;
           if (p.t !== "P" && p.t !== "K") phase += 1;
         }
-        
+
         if (inChk(st)) v -= 115;
         return v;
       }
@@ -1287,7 +1287,7 @@
         let ms = ord(legal(st), st.b),
           res = null;
         if (!ms.length) return null;
-        
+
         for (const m of ms) {
           const n = m.n || mk(st, m),
             reply = legal(n);
@@ -1320,7 +1320,7 @@
           if (Math.abs(al) > 20000) break;
         }
         if (!res) return ms[0];
-        
+
         let best = null,
           bv = -1e9;
         for (const [m, v] of res) {
@@ -1333,7 +1333,7 @@
         }
         return best;
       }
-      
+
       const TH = {
         Slate: ["#d6dde6", "#a9b6c6", "#7d8da3"],
         Wood: ["#f0d9b5", "#d9b27c", "#b58863"],
@@ -1442,7 +1442,7 @@
             SND[n]();
           } catch (e) {}
       };
-      
+
       const el = (t, a, p) => {
         const e = document.createElementNS(NS, t);
         for (const k in a) e.setAttribute(k, a[k]);
@@ -1550,7 +1550,7 @@
         const detail = (d) => path(d, "piece-detail");
         const dot = (cx, cy, r) =>
           el("circle", { cx, cy, r, class: "piece-accent" }, g);
-        
+
         if (p.t === "P") {
           path(
             "M-13 18 Q-17 13 -12 7 L-7 1 Q-12 -4 -12 -12 Q-12 -23 0 -24 Q12 -23 12 -12 Q12 -4 7 1 L12 7 Q17 13 13 18 Q7 23 -13 18Z",
@@ -1562,12 +1562,10 @@
           );
           detail("M-12 -5 L12 -5 M-12 9 L12 9");
         } else if (p.t === "N") {
-          
-          
           path(
             "M-19 22 Q-22 19 -17 15 L-10 11 Q-7 9 -8 5 L-14 0 Q-18 -4 -17 -9 Q-16 -14 -11 -17 L-7 -19 L-6 -27 Q-5 -30 -2 -27 L3 -21 Q10 -22 14 -17 Q18 -12 15 -6 L11 0 Q9 4 13 9 L19 15 Q22 19 17 22 Q0 25 -16 23 Q-19 23 -19 22Z",
           );
-          
+
           detail("M-10 -15 Q-7 -11 -9 -7 Q-8 -3 -5 0");
           detail("M-4 -17 Q3 -19 8 -14");
           el("circle", { cx: -9.5, cy: -12.5, r: 1.65, class: "piece-dot" }, g);
@@ -1693,8 +1691,7 @@
         const checked = inChk(st),
           all = legal(st);
         if (!all.length) return checked ? -30000 + ply : 0;
-        
-        
+
         const ordered = ord(all, st.b);
         const forcing = ordered.filter(
           (m) => m.x >= 0 || m.pr || inChk(m.n || mk(st, m)),
@@ -1718,9 +1715,6 @@
         return best;
       }
       function reviewMove(prev, m, next) {
-        
-        
-        
         const candidates = legal(prev);
         let best = -1e9,
           played = -1e9;
@@ -1736,8 +1730,7 @@
         const loss = Math.max(0, best - played),
           piece = prev.b[m.f],
           taken = m.x >= 0 ? prev.b[m.x] : null;
-        
-        
+
         if (isBookMove(prev, m, next, G.hist.length - 1) && loss <= 22)
           return "book";
         const sacrifice =
@@ -1747,8 +1740,7 @@
           VAL[piece.t] > (taken ? VAL[taken.t] : 0) + 130 &&
           att(next.b, m.t, 1 - prev.s);
         if (sacrifice && loss <= 18 && played >= -25) return "brilliant";
-        
-        
+
         if (loss <= 12) return "great";
         if (loss <= 48) return "good";
         if (loss <= 155) return "okay";
@@ -1844,7 +1836,7 @@
             last = G.hist[i].last,
             grade = G.review[i - 1];
           if (!last || !grade) continue;
-          
+
           if (mover === 0) {
             delete badges[0];
             delete badges[1];
@@ -2121,7 +2113,7 @@
         });
         return b;
       }
-      
+
       function newGame(l, side, mode = "bot") {
         G.tok++;
         G.mode = mode;
@@ -2345,7 +2337,7 @@
         paint();
         if (G.mode === "bot" && G.st.s !== G.human) bot();
       }
-      
+
       let RS = -1,
         drag = null;
       svg.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -2477,7 +2469,7 @@
           paint();
         }
       });
-      
+
       $("#ml").addEventListener("click", (e) => {
         const item = e.target.closest("[data-ply]");
         if (item) navigate(+item.dataset.ply);
@@ -2496,7 +2488,7 @@
           navigate(G.view + (e.key === "ArrowLeft" ? -1 : 1));
         }
       });
-      
+
       const dlg = $("#dlg"),
         show = (h) => {
           dlg.innerHTML = h;
