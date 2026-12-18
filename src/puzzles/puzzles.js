@@ -1,4 +1,5 @@
 import { mirrorPuzzle } from "../engine/setup.js";
+import { index } from "../core/board.js";
 
 const raw = [
   {
@@ -145,6 +146,20 @@ const raw = [
   },
 ];
 
+const isValidPuzzle = (p) => {
+  const validSide = (side) =>
+    side
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((piece) => index(piece.slice(1)) >= 0);
+
+  const validSolution = (move) =>
+    move.split("-").every((square) => index(square) >= 0);
+
+  return validSide(p.w) && validSide(p.b) && p.solution.every(validSolution);
+};
+
 export const PUZZLES = raw
+  .filter(isValidPuzzle)
   .map((p) => (p.flip ? mirrorPuzzle({ ...p, side: 0 }) : { ...p, side: 0 }))
   .sort((a, b) => a.rating - b.rating);
