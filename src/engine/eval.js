@@ -1,5 +1,5 @@
 import { TYPES, VALUE, CENTER, typeOf, colorOf } from "./position.js";
-import { cells } from "../core/board.js";
+import { BOARD_SIZE, CENTER_FILE, MAX_RANK, cells } from "../core/board.js";
 import { PIECES } from "../core/pieces.js";
 
 const PAWN = TYPES.findIndex((t) => PIECES[t].pawn);
@@ -7,8 +7,9 @@ const KING = TYPES.findIndex((t) => PIECES[t].king);
 const PAIR = TYPES.map((t) => PIECES[t].pair || 0);
 
 const CEN = cells.map((q) => {
-  const dc = Math.abs(q.c - 5),
-    dy = Math.abs(q.y);
+  const dc = Math.abs(q.c - CENTER_FILE);
+  const dy = Math.abs(q.y);
+
   return 6 - (dc + Math.max(0, (dy - dc) / 2));
 });
 
@@ -17,7 +18,7 @@ export function evaluate(pos) {
   const cnt = [new Int8Array(TYPES.length), new Int8Array(TYPES.length)];
   const pw = [[], []];
   let mat = 0;
-  for (let i = 0; i < 91; i++) {
+  for (let i = 0; i < BOARD_SIZE; i++) {
     const p = pos.b[i];
     if (!p) continue;
     const t = typeOf(p),
@@ -26,7 +27,7 @@ export function evaluate(pos) {
     sc[c] += VALUE[t] + CEN[i] * CENTER[t];
     cnt[c][t]++;
     if (t === PAWN) {
-      sc[c] += (c ? 10 - y : y + 10) * 3.1;
+      sc[c] += (c ? MAX_RANK - 1 - y : y + MAX_RANK - 1) * 3.1;
       pw[c].push(i);
     } else if (t !== KING) mat += VALUE[t];
   }
@@ -43,7 +44,8 @@ export function evaluate(pos) {
           break;
         }
       }
-      if (free) sc[c] += 8 + (c ? 10 - q.y : q.y + 10) * 2.5;
+      if (free)
+        sc[c] += 8 + (c ? MAX_RANK - 1 - q.y : q.y + MAX_RANK - 1) * 2.5;
     }
     if (mat < 1600) sc[c] += CEN[pos.k[c]] * 7;
   }

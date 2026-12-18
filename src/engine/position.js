@@ -1,4 +1,4 @@
-import { rays, offsetTargets } from "../core/board.js";
+import { BOARD_SIZE, rays, offsetTargets } from "../core/board.js";
 import { PIECES } from "../core/pieces.js";
 import {
   SETUP,
@@ -38,14 +38,14 @@ const rnd = () => {
   seed ^= seed << 5;
   return seed | 0;
 };
-const ZP = Int32Array.from({ length: 91 * 32 }, rnd);
-const ZE = Int32Array.from({ length: 92 }, rnd);
+const ZP = Int32Array.from({ length: BOARD_SIZE * 32 }, rnd);
+const ZE = Int32Array.from({ length: BOARD_SIZE + 1 }, rnd);
 const ZC = Int32Array.from({ length: 16 }, rnd);
 const ZS = rnd();
 
 export class Position {
   constructor() {
-    this.b = new Int8Array(91);
+    this.b = new Int8Array(BOARD_SIZE);
     this.side = 0;
     this.ep = -1;
     this.epp = -1;
@@ -95,7 +95,7 @@ export class Position {
 
   finish() {
     let h = 0;
-    for (let i = 0; i < 91; i++) {
+    for (let i = 0; i < BOARD_SIZE; i++) {
       const p = this.b[i];
       if (!p) continue;
       h ^= ZP[i * 32 + p];
@@ -141,7 +141,7 @@ export class Position {
   }
 
   hasMaterial() {
-    for (let i = 0; i < 91; i++) {
+    for (let i = 0; i < BOARD_SIZE; i++) {
       const p = this.b[i];
       if (p && colorOf(p) === this.side) {
         const t = typeOf(p);
@@ -156,7 +156,7 @@ export class Position {
       s = this.side,
       o = s ^ 1,
       out = [];
-    for (let i = 0; i < 91; i++) {
+    for (let i = 0; i < BOARD_SIZE; i++) {
       const p = b[i];
       if (!p || colorOf(p) !== s) continue;
       const t = typeOf(p),

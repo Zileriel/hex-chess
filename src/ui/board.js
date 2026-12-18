@@ -1,12 +1,13 @@
-import { cells, FILES, at } from "../core/board.js";
+import { BOARD_SIZE, FILES, MAX_RANK, heightOf, cells } from "../core/board.js";
 import { TYPES, typeOf, colorOf, decode } from "../engine/position.js";
 import { GRADES } from "../analysis/review.js";
 import { html, svgEl, clear } from "./dom.js";
 import { createSprite } from "./sprites.js";
 
-const S = 40,
-  SQ = Math.sqrt(3) / 2;
-const VB = [-2.4 * S, -1.6 * S, 19.8 * S, 22.4 * S];
+const S = 40;
+const SQ = Math.sqrt(3) / 2;
+const VB = [-2.4 * S, -1.6 * S, 15.3 * S, 20.7 * S];
+const MAX_Y = MAX_RANK - 1;
 const colH = (c) => 11 - Math.abs(c - 5);
 const hexPts = (x, y, r) =>
   [0, 1, 2, 3, 4, 5]
@@ -30,8 +31,8 @@ export class BoardView {
     this.rs = -1;
     this.bs = "";
     this.badgeList = [];
-    this.els = new Array(91).fill(null);
-    this.codes = new Array(91).fill(0);
+    this.els = new Array(BOARD_SIZE).fill(null);
+    this.codes = new Array(BOARD_SIZE).fill(0);
     this.timers = new Set();
     this.wrap = html("div", { class: "board" }, root);
     this.svg = svgEl("svg", { viewBox: VB.join(" "), class: "bd" }, this.wrap);
@@ -67,50 +68,70 @@ export class BoardView {
 
   layout() {
     this.P = cells.map((q) => {
-      const c = this.flip ? 10 - q.c : q.c,
-        y = this.flip ? -q.y : q.y;
-      return { x: c * 1.5 * S, y: (10 - y) * SQ * S };
+      const y = this.flip ? -q.y : q.y;
+
+      return {
+        x: q.c * 1.5 * S,
+        y: (MAX_Y - y) * SQ * S,
+      };
     });
   }
 
   drawCells() {
     clear(this.L.cells);
     clear(this.L.coords);
-    cells.forEach((q, i) =>
+
+    cells.forEach((q, i) => {
+      const y = this.flip ? -q.y : q.y;
+
       svgEl(
         "polygon",
         {
           points: hexPts(this.P[i].x, this.P[i].y, S - 4.5),
-          class: "h c" + (((q.y % 3) + 3) % 3),
+          class: "h c" + (((y % 3) + 3) % 3),
         },
         this.L.cells,
-      ),
-    );
+      );
+    });
+
     if (!this.coords) return;
-    const fl = (c, y) => (this.flip ? [10 - c, -y] : [c, y]);
+
     const lab = (c, y, t) => {
       const e = svgEl(
         "text",
-        { x: c * 1.5 * S, y: (10 - y) * SQ * S, class: "co" },
+        {
+          x: c * 1.5 * S,
+          y: (MAX_Y - y) * SQ * S,
+          class: "co",
+        },
         this.L.coords,
       );
+
       e.textContent = t;
     };
-    for (let vc = 0; vc < 11; vc++) {
-      const rc = this.flip ? 10 - vc : vc;
-      lab(vc, -(colH(rc) - 1) - 2, FILES[rc]);
+
+    // File labels.
+    for (let c = 0; c < FILES.length; c++) {
+      lab(c, -(heightOf(c) - 1) - 2, FILES[c]);
     }
-    for (let r = 1; r <= 11; r++) {
+
+    // Rank labels.
+    for (let r = 1; r <= MAX_RANK; r++) {
       let best = null;
+
       cells.forEach((q) => {
-        if (q.r === r) {
-          const [c, y] = fl(q.c, q.y);
-          if (!best || c < best[0]) best = [c, y];
+        const rank = this.flip ? heightOf(q.c) + 1 - q.r : q.r;
+
+        if (rank !== r) return;
+
+        const y = this.flip ? -q.y : q.y;
+
+        if (!best || q.c < best[0]) {
+          best = [q.c, y];
         }
       });
-      const [c, y] = best,
-        [rc, ry] = fl(c - 1, y + 1);
-      lab(c - 1, at(rc, ry) >= 0 ? y - 1 : y + 1, r);
+
+      if (best) lab(best[0] - 1, best[1], r);
     }
   }
 
@@ -162,7 +183,7 @@ export class BoardView {
         if (flag === 4) promo = to;
       }
     }
-    for (let i = 0; i < 91; i++) {
+    for (let i = 0; i < BOARD_SIZE; i++) {
       const want = b[i];
       if (this.codes[i] === want) continue;
       if (promo === i) {

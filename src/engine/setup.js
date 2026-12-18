@@ -1,8 +1,8 @@
 import { Position, code } from "./position.js";
-import { index, name, mirror } from "../core/board.js";
+import { BOARD_SIZE, index, name, mirror } from "../core/board.js";
 
 export function positionFrom({ w, b, side = 0 }) {
-  const arr = new Array(91).fill(0);
+  const arr = new Array(BOARD_SIZE).fill(0);
   [
     [w, 0],
     [b, 1],

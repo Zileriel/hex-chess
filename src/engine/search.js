@@ -1,5 +1,6 @@
 import { Position, VALUE, CENTER, typeOf, colorOf } from "./position.js";
 import { evaluate } from "./eval.js";
+import { BOARD_SIZE } from "../core/board.js";
 
 export const INF = 100000;
 export const MATE = 30000;
@@ -13,7 +14,7 @@ export class Searcher {
     this.ts = new Int32Array(n);
     this.td = new Int8Array(n);
     this.tf = new Int8Array(n);
-    this.hist = new Int32Array(91 * 91);
+    this.hist = new Int32Array(BOARD_SIZE * BOARD_SIZE);
     this.killers = new Int32Array(128);
   }
 
@@ -28,7 +29,7 @@ export class Searcher {
     if (fl === 2) return 1e6;
     if (m === this.killers[ply * 2] || m === this.killers[ply * 2 + 1])
       return 8e5;
-    return this.hist[f * 91 + t];
+    return this.hist[f * BOARD_SIZE + t];
   }
 
   q(pos, a, b, ply, qd) {
@@ -125,7 +126,7 @@ export class Searcher {
             if (quiet) {
               this.killers[ply * 2 + 1] = this.killers[ply * 2];
               this.killers[ply * 2] = m;
-              this.hist[(m & 127) * 91 + ((m >> 7) & 127)] += d * d;
+              this.hist[(m & 127) * BOARD_SIZE + ((m >> 7) & 127)] += d * d;
             }
             break;
           }
