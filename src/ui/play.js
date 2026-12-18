@@ -100,6 +100,7 @@ export function mountPlay(root, params) {
     wantInfo();
     render();
     if (mode === "bot" && game.pos.side !== human) think();
+    sfx("start");
   }
 
   function wantInfo() {
@@ -197,6 +198,7 @@ export function mountPlay(root, params) {
       applyMove(m);
       return true;
     }
+    sfx("premove");
     premoves.push({ f, t });
     render();
     return false;
@@ -210,17 +212,15 @@ export function mountPlay(root, params) {
     board.setPieces(game.pos.b, m);
     board.moveFx(m, !!info.cap, info.check ? game.pos.k[game.pos.side] : -1);
     sfx(
-      st.over
-        ? "end"
-        : info.check
-          ? "check"
-          : info.flag === 3
-            ? "castle"
-            : info.flag === 4
-              ? "promote"
-              : info.cap
-                ? "capture"
-                : "move",
+      info.check
+        ? "check"
+        : info.flag === 3
+          ? "castle"
+          : info.flag === 4
+            ? "promote"
+            : info.cap
+              ? "capture"
+              : "move",
     );
     sel = -1;
     targets = [];
@@ -310,6 +310,16 @@ export function mountPlay(root, params) {
   }
 
   function finish(st) {
+    const result =
+      st.winner === null
+        ? "end"
+        : mode === "bot"
+          ? st.winner === human
+            ? "win"
+            : "lose"
+          : "win";
+    setTimeout(() => sfx(result), 350);
+
     store.addGame();
     const before = store.get().rating;
     let line;

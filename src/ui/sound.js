@@ -1,12 +1,18 @@
 import { store } from "../store/store.js";
 
 const FILES = {
-  move: ["move", "move-self", "move-opponent"],
+  move: ["move-self", "move-opponent"],
   capture: ["capture"],
-  check: ["check", "move-check"],
+  check: ["check"],
   castle: ["castle"],
   promote: ["promote"],
-  end: ["end", "game-end"],
+  end: ["game-end"],
+  start: ["game-start"],
+  win: ["game-win"],
+  lose: ["game-lose"],
+  premove: ["premove"],
+  correct: ["puzzle-correct"],
+  wrong: ["puzzle-wrong"],
   illegal: ["illegal"],
   notify: ["notification"],
 };

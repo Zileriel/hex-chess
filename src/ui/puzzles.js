@@ -160,7 +160,7 @@ export function mountPuzzle(root, params) {
       (mv(line.score) >= best - 70 ||
         (best >= MATE - 100 && mv(line.score) >= MATE - 100));
     if (!good) {
-      sfx("illegal");
+      sfx("wrong");
       if (!penalized && !store.get().solved.includes(pz.id)) {
         penalized = true;
         store.addRating(delta(store.get().rating, pz.rating, 0, 24));
@@ -198,7 +198,7 @@ export function mountPuzzle(root, params) {
       txt += ` Rating +${d} → ${store.addRating(d)}`;
     }
     say(txt, "ok");
-    sfx("end");
+    sfx("correct");
   }
 
   root.addEventListener("click", (e) => {
