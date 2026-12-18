@@ -8,7 +8,7 @@ const FILES = {
   promote: ["promote"],
   end: ["end", "game-end"],
   illegal: ["illegal"],
-  notify: ["notify"],
+  notify: ["notification"],
 };
 const EXTS = ["mp3", "ogg", "wav", "m4a"];
 const base = new URL("../../assets/sfx/", import.meta.url);
