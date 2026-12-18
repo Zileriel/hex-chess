@@ -4,7 +4,7 @@
   --tx: #16191d;
   --mu: #68717d;
   --ln: #dfe2e7;
-  --ac: #2563eb;
+  --ac: #a9c48a;
   --ok: #16a34a;
   --bad: #dc2626;
   --c0: #d6dde6;
@@ -18,7 +18,7 @@
     --tx: #e9ecef;
     --mu: #8b94a0;
     --ln: #2a2e35;
-    --ac: #4f8cff;
+    --ac: #a9c48a;
   }
 }
 * {
@@ -73,8 +73,8 @@ a {
     sans-serif;
   cursor: pointer;
 }
-.brand i {
-  color: var(--ac);
+.brand .logo {
+  width: 32px;
 }
 .topbtns {
   display: flex;
