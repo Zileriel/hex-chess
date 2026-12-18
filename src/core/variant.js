@@ -3,7 +3,7 @@ import { BOARD_SIZE, index, mirror } from "./board.js";
 const L = (s) => s.split(" ").map(index);
 
 const white = {
-  P: L("a2 b2 c3 d4 e5 f4 g3 h2"),
+  P: L("a2 b2 c2 d2 e2 f2 g2 h2"),
   R: L("a1 h1"),
   N: L("b1 g1"),
   B: L("c1 f1"),
