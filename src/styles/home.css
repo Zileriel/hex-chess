@@ -108,9 +108,7 @@
   align-items: center;
   gap: 4px;
   padding: 18px 10px;
-  background: var(--panel);
   color: var(--tx);
-  border: 1px solid var(--ln);
   border-radius: 12px;
   font: inherit;
   cursor: pointer;
