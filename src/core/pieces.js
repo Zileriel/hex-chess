@@ -20,14 +20,6 @@ export const PIECES = {
     value: 0,
     king: true,
     step: [0, 1, 2, 3, 4, 5],
-    jump: [
-      [2, 0],
-      [1, 3],
-      [-1, 3],
-      [-2, 0],
-      [-1, -3],
-      [1, -3],
-    ],
     glyph: "♚",
     desc: "Moves one tile in any of the 6 edge directions or to any of the 6 diagonally adjacent tiles. It can never move into check.",
     art: {
