@@ -20,8 +20,16 @@ export const PIECES = {
     value: 0,
     king: true,
     step: [0, 1, 2, 3, 4, 5],
+    jump: [
+      [2, 0],
+      [1, 3],
+      [-1, 3],
+      [-2, 0],
+      [-1, -3],
+      [1, -3],
+    ],
     glyph: "♚",
-    desc: "Moves one step to any of the 6 hexes that share an edge with it. It can never move into check.",
+    desc: "Moves one tile in any of the 6 edge directions or to any of the 6 diagonally adjacent tiles. It can never move into check.",
     art: {
       body: "M-18 20 Q-21 16 -15 12 L-12 6 L-12 -7 Q-12 -12 -7 -12 L-4 -12 L-4 -20 L-10 -20 L-10 -25 L-4 -25 L-4 -31 L4 -31 L4 -25 L10 -25 L10 -20 L4 -20 L4 -12 L8 -12 Q13 -12 13 -7 L13 6 L16 12 Q21 16 18 20 Q0 24 -18 20Z",
       detail: ["M-11 1 L11 1 M-11 10 L11 10"],
