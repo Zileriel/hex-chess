@@ -29,9 +29,10 @@ export class BoardView {
     this.drag = null;
     this.rs = -1;
     this.bs = "";
-    this.badgeAt = [-1, null];
+    this.badgeList = [];
     this.els = new Array(91).fill(null);
     this.codes = new Array(91).fill(0);
+    this.timers = new Set();
     this.wrap = html("div", { class: "board" }, root);
     this.svg = svgEl("svg", { viewBox: VB.join(" "), class: "bd" }, this.wrap);
     this.L = {};
@@ -43,13 +44,25 @@ export class BoardView {
       "dots",
       "pieces",
       "arrows",
+      "fx",
     ])
       this.L[n] = svgEl("g", {}, this.svg);
-    this.badge = html("div", { class: "badge" }, this.wrap);
-    this.badge.hidden = true;
+    this.badges = [0, 1].map(() => {
+      const b = html("div", { class: "badge" }, this.wrap);
+      b.hidden = true;
+      return b;
+    });
     this.layout();
     this.drawCells();
     this.bind();
+  }
+
+  later(fn, ms) {
+    const id = setTimeout(() => {
+      this.timers.delete(id);
+      fn();
+    }, ms);
+    this.timers.add(id);
   }
 
   layout() {
@@ -112,7 +125,7 @@ export class BoardView {
     this.drawCells();
     this.els.forEach((el, i) => el && this.place(el, i));
     this.bs = "";
-    this.setBadge(this.badgeAt[0], this.badgeAt[1]);
+    this.setBadges(this.badgeList);
     this.draw();
   }
 
@@ -155,7 +168,7 @@ export class BoardView {
       if (promo === i) {
         const old = this.els[i];
         this.codes[i] = want;
-        setTimeout(() => {
+        this.later(() => {
           if (this.els[i] === old) {
             this.kill(old);
             this.spawn(i, want);
@@ -175,6 +188,136 @@ export class BoardView {
   setOverlay(o) {
     this.ov = o;
     this.draw();
+  }
+
+  setBadges(list) {
+    this.badgeList = list;
+    const key = list.map((x) => x.sq + ":" + x.grade).join("|");
+    if (key === this.bs) return;
+    this.bs = key;
+    this.badges.forEach((b, j) => {
+      const it = list[j];
+      if (!it || it.sq < 0 || !it.grade) {
+        b.hidden = true;
+        return;
+      }
+      const g = GRADES[it.grade],
+        p = this.P[it.sq],
+        dup = j > 0 && list[0].sq === it.sq;
+      b.className = "badge";
+      b.style.left =
+        ((p.x - VB[0] + (dup ? -S * 0.6 : S * 0.6)) / VB[2]) * 100 + "%";
+      b.style.top = ((p.y - VB[1] - S * 0.62) / VB[3]) * 100 + "%";
+      b.style.background = g.color;
+      b.title = g.label;
+      b.innerHTML = `<i class="bi ${g.icon}"></i>`;
+      b.hidden = false;
+      void b.offsetWidth;
+      b.classList.add("pop");
+    });
+  }
+
+  shake(cls, ms) {
+    const w = this.wrap;
+    w.classList.remove(cls);
+    void w.offsetWidth;
+    w.classList.add(cls);
+    this.later(() => w.classList.remove(cls), ms);
+  }
+
+  fxAdd(tag, attrs, ms) {
+    const e = svgEl(tag, attrs, this.L.fx);
+    this.later(() => e.remove(), ms);
+    return e;
+  }
+
+  burst(p, n, ms, fill) {
+    for (let k = 0; k < n; k++) {
+      const ang = (k * Math.PI * 2) / n,
+        dist = 18 + (k % 3) * 7 + (fill ? 20 : 0);
+      const d = this.fxAdd(
+        "circle",
+        { cx: p.x, cy: p.y, r: 3 + (k % 3), class: "particle" },
+        ms,
+      );
+      if (fill) d.style.fill = fill;
+      d.style.setProperty("--dx", `${Math.cos(ang) * dist}px`);
+      d.style.setProperty("--dy", `${Math.sin(ang) * dist}px`);
+    }
+  }
+
+  moveFx(move, captured, kingSq) {
+    const { from, to } = decode(move),
+      a = this.P[from],
+      b = this.P[to];
+    this.fxAdd(
+      "path",
+      { d: `M${a.x},${a.y} L${b.x},${b.y}`, pathLength: 1, class: "trail" },
+      460,
+    );
+    if (captured) {
+      this.fxAdd(
+        "circle",
+        { cx: b.x, cy: b.y, r: S * 0.62, class: "rip" },
+        540,
+      );
+      this.burst(b, 9, 520);
+      this.shake("shake", 220);
+    }
+    if (kingSq >= 0) {
+      const k = this.P[kingSq];
+      this.fxAdd(
+        "circle",
+        { cx: k.x, cy: k.y, r: S * 0.72, class: "rip red" },
+        540,
+      );
+    }
+  }
+
+  brilliant(move) {
+    const w = this.wrap;
+    const t = this.fxAdd(
+      "text",
+      { x: VB[0] + VB[2] / 2, y: VB[1] + VB[3] / 2, class: "bt" },
+      1300,
+    );
+    t.textContent = "BRILLIANT";
+    w.classList.add("glow");
+    if (move) {
+      const { from, to, flag } = decode(move),
+        el = this.els[to];
+      this.burst(this.P[to], 18, 700, "#f6d365");
+      if (el && (flag === 0 || flag === 1) && !this.drag) {
+        el.style.transition = "none";
+        this.place(el, from);
+        void el.getBoundingClientRect();
+        el.style.transition = "";
+        w.classList.add("slow");
+        this.place(el, to);
+        this.later(() => w.classList.remove("slow"), 1200);
+      }
+    }
+    this.later(() => {
+      w.classList.remove("glow");
+      this.shake("bshake", 460);
+    }, 1180);
+  }
+
+  blunder() {
+    this.shake("blshake", 520);
+    const b = document.body;
+    b.classList.remove("blunder-flash");
+    void b.offsetWidth;
+    b.classList.add("blunder-flash");
+    this.later(() => b.classList.remove("blunder-flash"), 1200);
+  }
+
+  clearFx() {
+    this.timers.forEach(clearTimeout);
+    this.timers.clear();
+    clear(this.L.fx);
+    this.wrap.classList.remove("glow", "slow", "shake", "bshake", "blshake");
+    document.body.classList.remove("blunder-flash");
   }
 
   arrow(a, b, cls) {
@@ -252,29 +395,6 @@ export class BoardView {
       this.arrow(+a, +b, "user");
     });
     if (this.tmp) this.arrow(this.tmp[0], this.tmp[1], "user");
-  }
-
-  setBadge(sq, grade) {
-    this.badgeAt = [sq, grade];
-    const key = sq + ":" + grade;
-    if (key === this.bs) return;
-    this.bs = key;
-    const b = this.badge;
-    if (sq < 0 || !grade) {
-      b.hidden = true;
-      return;
-    }
-    const g = GRADES[grade],
-      p = this.P[sq];
-    b.className = "badge";
-    b.style.left = ((p.x - VB[0] + S * 0.6) / VB[2]) * 100 + "%";
-    b.style.top = ((p.y - VB[1] - S * 0.62) / VB[3]) * 100 + "%";
-    b.style.background = g.color;
-    b.title = g.label;
-    b.innerHTML = `<i class="bi ${g.icon}"></i>`;
-    b.hidden = false;
-    void b.offsetWidth;
-    b.classList.add("pop");
   }
 
   point(e) {
@@ -398,6 +518,7 @@ export class BoardView {
   }
 
   destroy() {
+    this.clearFx();
     window.removeEventListener("pointerup", this.onUp);
     window.removeEventListener("pointercancel", this.onCancel);
   }

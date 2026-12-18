@@ -1,6 +1,7 @@
 import { BoardView } from "./board.js";
 import { Game } from "../game/game.js";
 import { Position, typeOf, colorOf, TYPES } from "../engine/position.js";
+import { premoveMoves } from "../engine/premove.js";
 import { EngineClient } from "../engine/client.js";
 import { botById } from "../engine/levels.js";
 import { Analyzer } from "../analysis/analyzer.js";
@@ -20,7 +21,10 @@ import { applyTheme } from "./themes.js";
 
 const TEMPLATE = `<section class="play">
   <div class="boardwrap">
-    <div class="evalbar" id="eb" data-bottom="w"><div id="ef"></div><span id="et" class="bot"></span></div>
+    <div class="evalcol" id="eb">
+      <div class="evalbar" id="ebar" data-bottom="w"><div id="ef"></div></div>
+      <div class="evallab"><span id="et" class="bot"></span></div>
+    </div>
   </div>
   <aside class="panel">
     <div class="who" id="pt"></div>
@@ -55,6 +59,7 @@ export function mountPlay(root, params) {
     botTok = 0,
     dead = false,
     listSig = "";
+  const fired = new Set();
 
   const cfg = () => store.settings();
   const engine = new EngineClient();
@@ -84,12 +89,14 @@ export function mountPlay(root, params) {
     busy = false;
     over = null;
     listSig = "";
+    fired.clear();
     analyzer.reset(game);
+    board.clearFx();
     board.user.marks.clear();
     board.user.arrows = [];
     board.setFlip(mode === "friend" ? false : human === 1);
     board.setPieces(game.pos.b);
-    board.setBadge(-1, null);
+    board.setBadges([]);
     wantInfo();
     render();
     if (mode === "bot" && game.pos.side !== human) think();
@@ -110,18 +117,39 @@ export function mountPlay(root, params) {
     render();
   }
 
+  function celebrate(k, grade) {
+    if (
+      !cfg().live ||
+      dead ||
+      fired.has(k) ||
+      view !== game.ply ||
+      k < game.ply - 1
+    )
+      return;
+    fired.add(k);
+    if (grade === "brilliant") {
+      board.brilliant(k === game.ply ? game.moves[k - 1] : 0);
+      sfx("notify");
+    } else if (grade === "blunder") {
+      board.blunder();
+      sfx("illegal");
+    }
+  }
+
   function tryGrade(k) {
     if (k < 1 || k > game.ply || game.grades[k - 1]) return;
     const a = analyzer.info(k - 1),
       b = analyzer.info(k);
     if (!a || !b) return;
-    game.grades[k - 1] = gradeMove({
+    const g = gradeMove({
       before: a,
       after: b,
       posBefore: game.positionAt(k - 1),
       move: game.moves[k - 1],
       ply: k,
     });
+    game.grades[k - 1] = g;
+    celebrate(k, g.grade);
   }
 
   const canMove = () =>
@@ -129,20 +157,14 @@ export function mountPlay(root, params) {
     view === game.ply &&
     (mode === "friend" || (game.pos.side === human && !busy));
 
-  function premoveTargets(i) {
-    const t = Position.from(game.pos.toJSON());
-    t.side = human;
-    t.ep = -1;
-    return t.gen(false).filter((m) => (m & 127) === i);
-  }
-
   function grab(i) {
     if (over || view !== game.ply) return false;
     const p = game.pos,
       c = p.b[i] ? colorOf(p.b[i]) : -1;
     if (c !== (mode === "friend" ? p.side : human)) return false;
     if (canMove()) targets = game.legal().filter((m) => (m & 127) === i);
-    else if (cfg().premoves && mode === "bot") targets = premoveTargets(i);
+    else if (cfg().premoves && mode === "bot")
+      targets = premoveMoves(p.b, i, human);
     else return false;
     sel = i;
     render();
@@ -155,6 +177,7 @@ export function mountPlay(root, params) {
       return void commit(sel, i);
     sel = -1;
     targets = [];
+    if (!canMove() && premoves.length) premoves = [];
     render();
   }
 
@@ -185,6 +208,7 @@ export function mountPlay(root, params) {
     view = game.ply;
     if (mode === "friend") board.setFlip(game.pos.side === 1);
     board.setPieces(game.pos.b, m);
+    board.moveFx(m, !!info.cap, info.check ? game.pos.k[game.pos.side] : -1);
     sfx(
       st.over
         ? "end"
@@ -256,6 +280,8 @@ export function mountPlay(root, params) {
     );
     game.undo(n);
     analyzer.trim(game.ply);
+    fired.clear();
+    board.clearFx();
     view = game.ply;
     sel = -1;
     targets = [];
@@ -286,19 +312,24 @@ export function mountPlay(root, params) {
   function finish(st) {
     store.addGame();
     const before = store.get().rating;
-    let d;
-    if (mode === "bot")
-      d = delta(
-        before,
-        bot.elo,
-        st.winner === null ? 0.5 : st.winner === human ? 1 : 0,
-      );
-    else d = friendDelta(st.winner === null ? 0.5 : 1);
-    const after = store.addRating(d);
+    let line;
+    if (mode === "bot") {
+      const won = st.winner === human;
+      if (won && !store.isRated("bots", bot.id)) {
+        const after = store.settle("bots", bot.id, delta(before, bot.elo, 1));
+        line = `Rating ${before} → ${after} (+${after - before})`;
+      } else if (won)
+        line = "Rating unchanged. You already earned rating from this bot.";
+      else line = "Rating unchanged";
+    } else {
+      const d = friendDelta(st.winner === null ? 0.5 : 1);
+      const after = store.addRating(d);
+      line = `Rating ${before} → ${after} (+${after - before})`;
+    }
     setTimeout(() => {
       if (dead) return;
       openDialog(
-        `<h2>${st.text}</h2><p class="desc">Rating ${before} → ${after} (${d >= 0 ? "+" : ""}${after - before})</p><div class="actions"><button class="btn" data-a="review">Review</button><button class="btn primary" data-a="again">Play again</button></div>`,
+        `<h2>${st.text}</h2><p class="desc">${line}</p><div class="actions"><button class="btn" data-a="review">Review</button><button class="btn primary" data-a="again">Play again</button></div>`,
         (a) => {
           closeDialog();
           if (a === "again") start();
@@ -376,12 +407,12 @@ export function mountPlay(root, params) {
   }
 
   function updateEval() {
-    const bar = q("#eb"),
+    const col = q("#eb"),
       on = cfg().live;
-    bar.hidden = !on;
+    col.hidden = !on;
     if (!on) return;
     const bottom = board.flip ? 1 : 0;
-    bar.dataset.bottom = bottom ? "b" : "w";
+    q("#ebar").dataset.bottom = bottom ? "b" : "w";
     const info = analyzer.info(view);
     if (!info) return;
     const w = winPct(info.score),
@@ -409,6 +440,19 @@ export function mountPlay(root, params) {
       : [];
   }
 
+  function badgeList() {
+    if (!cfg().live || view < 1) return [];
+    const w = view % 2 ? view : view - 1;
+    const out = [];
+    for (const k of [w, w + 1])
+      if (k <= view && game.grades[k - 1])
+        out.push({
+          sq: (game.moves[k - 1] >> 7) & 127,
+          grade: game.grades[k - 1].grade,
+        });
+    return out;
+  }
+
   function render() {
     if (dead) return;
     const p = view === game.ply ? game.pos : game.positionAt(view);
@@ -429,8 +473,7 @@ export function mountPlay(root, params) {
       pre: premoves,
       hints: hintArrows(p),
     });
-    const g = cfg().live && view > 0 ? game.grades[view - 1] : null;
-    board.setBadge(g ? (lm >> 7) & 127 : -1, g ? g.grade : null);
+    board.setBadges(badgeList());
     const bottom = board.flip ? 1 : 0;
     q("#pt").innerHTML = rowHtml(bottom ^ 1, p);
     q("#pb").innerHTML = rowHtml(bottom, p);
@@ -447,7 +490,7 @@ export function mountPlay(root, params) {
     updateEval();
   }
 
-  root.addEventListener("click", (e) => {
+  q(".play").addEventListener("click", (e) => {
     const a = e.target.closest("[data-a]"),
       m = e.target.closest("[data-p]");
     if (m) return navigate(+m.dataset.p);

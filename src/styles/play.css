@@ -27,6 +27,11 @@
   touch-action: none;
   cursor: grab;
 }
+.evalcol {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
 .evalbar {
   position: relative;
   flex: none;
@@ -51,15 +56,18 @@
 .evalbar[data-bottom="b"] #ef {
   background: #2a2e35;
 }
+.evallab {
+  position: relative;
+  width: 40px;
+}
 #et {
   position: absolute;
   left: 0;
-  right: 0;
-  padding: 4px 0;
-  text-align: center;
   font:
-    700 10px/1 ui-monospace,
+    700 12px/1 ui-monospace,
     monospace;
+  color: var(--tx);
+  white-space: nowrap;
 }
 #et.bot {
   bottom: 0;
@@ -436,6 +444,181 @@
 .msg.bad {
   color: var(--bad);
   font-weight: 600;
+}
+
+.board.glow {
+  filter: drop-shadow(0 0 13px #f4c542);
+}
+.board.slow .pc {
+  transition-duration: 1.15s;
+}
+.board.shake {
+  animation: sh 0.18s;
+}
+.board.bshake {
+  animation: bshake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.board.blshake {
+  animation: blshake 0.52s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes sh {
+  25% {
+    transform: translate(-3px, 1px);
+  }
+  75% {
+    transform: translate(3px, -1px);
+  }
+}
+@keyframes bshake {
+  10%,
+  90% {
+    transform: translateX(-3px);
+  }
+  20%,
+  80% {
+    transform: translateX(6px);
+  }
+  30%,
+  50%,
+  70% {
+    transform: translateX(-9px);
+  }
+  40%,
+  60% {
+    transform: translateX(9px);
+  }
+}
+@keyframes blshake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  12%,
+  36%,
+  60%,
+  84% {
+    transform: translateX(-5px);
+  }
+  24%,
+  48%,
+  72% {
+    transform: translateX(5px);
+  }
+}
+.trail {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.8;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trail 0.42s ease-out forwards;
+  pointer-events: none;
+}
+.rip {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rip 0.5s ease-out forwards;
+  pointer-events: none;
+}
+.rip.red {
+  stroke: #ef4444;
+}
+.particle {
+  fill: #ffd166;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: particle 0.48s cubic-bezier(0.1, 0.75, 0.3, 1) forwards;
+  pointer-events: none;
+}
+.bt {
+  fill: #f2c94c;
+  font:
+    900 36px system-ui,
+    sans-serif;
+  letter-spacing: 3px;
+  stroke: #30250a;
+  stroke-width: 1.5;
+  paint-order: stroke;
+  text-anchor: middle;
+  dominant-baseline: central;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: bt 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  pointer-events: none;
+}
+@keyframes rip {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+@keyframes trail {
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes particle {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.15);
+    opacity: 0;
+  }
+}
+@keyframes bt {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(1.15);
+  }
+}
+body.blunder-flash::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(239, 45, 45, 0.08),
+    rgba(185, 18, 28, 0.38)
+  );
+  animation: blunderFlash 1.15s ease-out forwards;
+}
+@keyframes blunderFlash {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 900px) {

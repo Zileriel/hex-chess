@@ -199,3 +199,9 @@
 .prow .ok {
   color: var(--ok);
 }
+
+.ptitle small {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+}

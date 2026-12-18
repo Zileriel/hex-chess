@@ -1,9 +1,10 @@
-const KEY = "hexchess.v3";
+const KEY = "hexchess.v4";
 
 const defaults = {
   rating: 0,
   games: 0,
   solved: [],
+  rated: { puzzles: [], bots: [] },
   settings: {
     theme: "Slate",
     sound: true,
@@ -23,6 +24,7 @@ function load() {
     return {
       ...clone(defaults),
       ...d,
+      rated: { ...clone(defaults.rated), ...(d.rated || {}) },
       settings: { ...defaults.settings, ...(d.settings || {}) },
     };
   } catch (e) {
@@ -48,6 +50,14 @@ export const store = {
     persist();
   },
   addRating(d) {
+    data.rating = Math.max(0, Math.round(data.rating + d));
+    persist();
+    return data.rating;
+  },
+  isRated: (kind, id) => data.rated[kind].includes(id),
+  settle(kind, id, d) {
+    if (data.rated[kind].includes(id)) return data.rating;
+    data.rated[kind].push(id);
     data.rating = Math.max(0, Math.round(data.rating + d));
     persist();
     return data.rating;

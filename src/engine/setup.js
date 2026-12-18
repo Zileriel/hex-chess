@@ -19,12 +19,16 @@ export function positionFrom({ w, b, side = 0 }) {
 
 const flipTok = (tok) => tok[0] + name(mirror(index(tok.slice(1))));
 const flipSide = (s) => s.split(" ").filter(Boolean).map(flipTok).join(" ");
+const flipMove = (m) =>
+  m
+    .split("-")
+    .map((n) => name(mirror(index(n))))
+    .join("-");
 
-export const mirrorPuzzle = (p, id, rating) => ({
+export const mirrorPuzzle = (p) => ({
   ...p,
-  id,
-  rating,
   w: flipSide(p.b),
   b: flipSide(p.w),
   side: p.side ^ 1,
+  solution: p.solution.map(flipMove),
 });

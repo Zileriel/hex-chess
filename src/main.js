@@ -6,6 +6,9 @@ import { mountHome } from "./ui/home.js";
 import { mountBots } from "./ui/bots.js";
 import { mountPlay } from "./ui/play.js";
 import { mountPuzzleList, mountPuzzle } from "./ui/puzzles.js";
+import { verifyPuzzles } from "./puzzles/verify.js";
+
+window.verifyPuzzles = verifyPuzzles;
 
 const view = document.getElementById("view");
 let unmount = null;
