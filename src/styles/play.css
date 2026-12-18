@@ -68,6 +68,10 @@
     monospace;
   color: var(--tx);
   white-space: nowrap;
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
 }
 #et.bot {
   bottom: 0;
