@@ -97,7 +97,7 @@ export function mountPuzzle(root, params) {
     busy = true;
     board.setFlip(human === 1);
     board.setPieces(pos.b);
-    board.setBadge(-1, null);
+    board.setBadges([]);
     paint();
     say("Analyzing…");
     info = await engine.analyze(pos, { depth: 7, time: 1400, multi: 14 });

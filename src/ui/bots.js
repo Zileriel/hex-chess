@@ -14,7 +14,11 @@ export function mountBots(root) {
       <h1>Choose your opponent</h1>
       <div class="botlist">${BOTS.map(
         (b) =>
-          `<button class="bot ${b.id === sel ? "on" : ""}" data-b="${b.id}"><span class="bav">${b.avatar}</span><b>${b.name}</b><span class="belo">${b.elo}</span></button>`,
+          `<button class="bot ${b.id === sel ? "on" : ""}" data-b="${b.id}">
+            <img class="bav" src="${b.avatar}" alt="${b.name}" />
+            <b>${b.name}</b>
+            <span class="belo">${b.elo}</span>
+          </button>`,
       ).join("")}</div>
       <div class="startbar">
         <div class="seg">${sides

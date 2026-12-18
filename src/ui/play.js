@@ -378,7 +378,7 @@ export function mountPlay(root, params) {
           ? `Rated ${bot.elo}`
           : `Rating ${store.get().rating}`;
     const av = isBot
-      ? `<span class="av">${bot.avatar}</span>`
+      ? `<span class="av"><img src="${bot.avatar}" alt="${bot.name}" /></span>`
       : mode === "friend"
         ? `<span class="av"><i class="bi bi-circle-fill" style="color:${c ? "#2a2e35" : "#f3f1ea"}"></i></span>`
         : '<span class="av"><i class="bi bi-person-fill"></i></span>';

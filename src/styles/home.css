@@ -123,8 +123,11 @@
   box-shadow: inset 0 0 0 1px var(--ac);
 }
 .bav {
-  font-size: 44px;
-  line-height: 1.1;
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 50%;
+  margin-bottom: 8px;
 }
 .belo {
   color: var(--mu);

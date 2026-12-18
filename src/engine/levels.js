@@ -1,8 +1,8 @@
 export const BOTS = [
   {
     id: "pip",
-    name: "Pip",
-    avatar: "🐣",
+    name: "Zach",
+    avatar: "assets/img/zach.png",
     elo: 400,
     depth: 1,
     time: 150,
@@ -10,8 +10,8 @@ export const BOTS = [
   },
   {
     id: "waddles",
-    name: "Waddles",
-    avatar: "🐧",
+    name: "Nora",
+    avatar: "assets/img/nora.png",
     elo: 700,
     depth: 2,
     time: 300,
@@ -19,8 +19,8 @@ export const BOTS = [
   },
   {
     id: "biscuit",
-    name: "Biscuit",
-    avatar: "🦊",
+    name: "Martin",
+    avatar: "assets/img/martin.png",
     elo: 1000,
     depth: 3,
     time: 600,
@@ -28,8 +28,8 @@ export const BOTS = [
   },
   {
     id: "mochi",
-    name: "Mochi",
-    avatar: "🐼",
+    name: "Maria",
+    avatar: "assets/img/maria.png",
     elo: 1300,
     depth: 4,
     time: 1200,
@@ -37,8 +37,8 @@ export const BOTS = [
   },
   {
     id: "zephyr",
-    name: "Zephyr",
-    avatar: "🦉",
+    name: "Wendy",
+    avatar: "assets/img/wendy.png",
     elo: 1600,
     depth: 5,
     time: 2000,
@@ -46,8 +46,8 @@ export const BOTS = [
   },
   {
     id: "rex",
-    name: "Rex",
-    avatar: "🦖",
+    name: "Magnus",
+    avatar: "assets/img/magnus.png",
     elo: 1900,
     depth: 7,
     time: 3500,
@@ -55,12 +55,13 @@ export const BOTS = [
   },
   {
     id: "nova",
-    name: "Nova",
-    avatar: "🤖",
+    name: "Hikaru",
+    avatar: "assets/img/hikaru.png",
     elo: 2200,
     depth: 10,
     time: 6000,
     noise: 0,
   },
 ];
+
 export const botById = (id) => BOTS.find((b) => b.id === id);
