@@ -131,7 +131,9 @@ export class BoardView {
         }
       });
 
-      if (best) lab(best[0] - 1, best[1], r);
+      if (best) {
+        lab(best[0] - 1, best[1] + (r >= 7 ? 0.35 : 0), r);
+      }
     }
   }
 
