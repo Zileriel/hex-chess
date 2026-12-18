@@ -1,4 +1,4 @@
-export const FILES = "abcdefgh";
+export const FILES = "abcdefghi";
 export const MAX_RANK = 10;
 export const CENTER_FILE = Math.floor(FILES.length / 2);
 

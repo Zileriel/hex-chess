@@ -3,10 +3,10 @@ import { BOARD_SIZE, index, mirror } from "./board.js";
 const L = (s) => s.split(" ").map(index);
 
 const white = {
-  P: L("a2 b2 c2 d2 e2 f2 g2 h2"),
-  R: L("a1 h1"),
+  P: L("a2 b2 c2 d2 e2 f2 g2 h2 i2"),
+  R: L("a1 i1"),
   N: L("b1 g1"),
-  B: L("c1 f1"),
+  B: L("c1 f1 h1"),
   Q: L("d1"),
   K: L("e1"),
 };
@@ -25,10 +25,10 @@ export const KING_START = [index("e1"), mirror(index("e1"))];
 const base = [
   {
     bit: 1,
-    rook: "h1",
+    rook: "i1",
     kt: "g1",
     rt: "f1",
-    empty: "f1 g1",
+    empty: "f1 g1 h1",
     safe: "f1 g1",
     queen: false,
   },
