@@ -6,7 +6,7 @@ export const BOTS = [
     elo: 400,
     depth: 1,
     time: 150,
-    noise: 300,
+    noise: 500,
   },
   {
     id: "waddles",
@@ -15,7 +15,7 @@ export const BOTS = [
     elo: 700,
     depth: 2,
     time: 300,
-    noise: 170,
+    noise: 300,
   },
   {
     id: "biscuit",
@@ -24,7 +24,7 @@ export const BOTS = [
     elo: 1000,
     depth: 3,
     time: 600,
-    noise: 90,
+    noise: 150,
   },
   {
     id: "mochi",
@@ -33,7 +33,7 @@ export const BOTS = [
     elo: 1300,
     depth: 4,
     time: 1200,
-    noise: 40,
+    noise: 100,
   },
   {
     id: "zephyr",

@@ -56,7 +56,7 @@ export const PIECES = {
   R: {
     name: "Rook",
     letter: "R",
-    value: 500,
+    value: 300,
     slide: [0, 3, 6, 7],
     castleRook: true,
     glyph: "♜",
@@ -69,7 +69,7 @@ export const PIECES = {
   B: {
     name: "Bishop",
     letter: "B",
-    value: 300,
+    value: 500,
     slide: [1, 2, 4, 5],
     pair: 30,
     glyph: "♝",
