@@ -512,7 +512,7 @@ export function mountPlay(root, params) {
     setTimeout(() => {
       if (dead) return;
       openDialog(
-        `<div class="ov"><h2 class="ov-title">${title}</h2><p class="ov-sub">By ${st.by}</p>
+        `<div class="govr"><h2 class="ov-title">${title}</h2><p class="ov-sub">By ${st.by}</p>
           <div class="ov-stats" id="ostats">${statCards()}</div>
           <p class="ov-line">${line}</p>
           <button class="btn primary wide" data-a="review"><i class="bi bi-search"></i> Game Review</button>
