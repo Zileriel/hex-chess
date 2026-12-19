@@ -142,7 +142,7 @@ export class Searcher {
     return best;
   }
 
-  search(pos, o) {
+  search(pos, o, onDepth) {
     const { depth = 4, time = 1000, multi = 0, noise = 0 } = o;
     this.dl = performance.now() + time;
     this.stop = false;
@@ -171,6 +171,7 @@ export class Searcher {
       res.sort((x, y) => y.s - x.s);
       lines = res;
       done = d;
+      if (onDepth) onDepth(lines, d);
       if (Math.abs(res[0].s) > MATE - 100) break;
     }
     return { lines, depth: done, nodes: this.nodes };

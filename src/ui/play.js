@@ -48,22 +48,27 @@ const TEMPLATE = `<section class="play">
 export function mountPlay(root, params) {
   const mode = params.mode;
   const bot = mode === "bot" ? botById(params.bot) || botById("biscuit") : null;
-  let game,
-    human = 0,
-    view = 0,
-    sel = -1,
-    targets = [],
-    premoves = [];
-  let busy = false,
-    over = null,
-    botTok = 0,
-    dead = false,
-    listSig = "";
-  const fired = new Set();
+  let game;
+  let human = 0;
+  let view = 0;
+  let sel = -1;
+  let targets = [];
+  let premoves = [];
+  let busy = false;
+  let over = null;
+  let botTok = 0;
+  let dead = false;
+  let listSig = "";
+  let hintLines = null;
+  let hintDepth = 0;
+  let hintSig = "";
+  let hintTok = 0;
 
+  const fired = new Set();
   const cfg = () => store.settings();
   const engine = new EngineClient();
   const analyzer = new Analyzer((ply) => onInfo(ply));
+  const hintEngine = new EngineClient();
   root.innerHTML = TEMPLATE;
   const q = (s) => root.querySelector(s);
   const board = new BoardView(q(".boardwrap"), { grab, click, drop });
@@ -89,6 +94,7 @@ export function mountPlay(root, params) {
     busy = false;
     over = null;
     listSig = "";
+    hintSig = "";
     fired.clear();
     analyzer.reset(game);
     board.clearFx();
@@ -108,8 +114,36 @@ export function mountPlay(root, params) {
     if (s.live) {
       analyzer.request(game.ply);
       if (game.ply > 0) analyzer.request(game.ply - 1);
-    } else if (s.hints && mode === "bot" && game.pos.side === human)
-      analyzer.request(game.ply);
+    }
+    syncHints();
+  }
+
+  function syncHints() {
+    const want =
+      cfg().hints &&
+      mode === "bot" &&
+      !over &&
+      !dead &&
+      game.pos.side === human &&
+      game.legal().length > 0;
+    const sig = want ? game.ply + ":" + game.pos.h : "";
+    if (sig === hintSig) return;
+    hintSig = sig;
+    hintLines = null;
+    hintDepth = 0;
+    const tok = ++hintTok;
+    hintEngine.cancel();
+    if (!want) return;
+    hintEngine.analyze(
+      Position.from(game.pos.toJSON()),
+      { depth: 40, time: 120000, multi: 3, stream: true },
+      (m) => {
+        if (tok !== hintTok || dead) return;
+        hintLines = m.lines;
+        hintDepth = m.depth;
+        render();
+      },
+    );
   }
 
   function onInfo(ply) {
@@ -442,12 +476,10 @@ export function mountPlay(root, params) {
       p.side !== human
     )
       return [];
-    const info = analyzer.info(view);
-    return info
-      ? info.lines
-          .slice(0, 3)
-          .map((l, r) => ({ f: l.move & 127, t: (l.move >> 7) & 127, rank: r }))
-      : [];
+
+    return (hintLines || [])
+      .slice(0, 3)
+      .map((l, r) => ({ f: l.move & 127, t: (l.move >> 7) & 127, rank: r }));
   }
 
   function badgeList() {
@@ -542,6 +574,8 @@ export function mountPlay(root, params) {
   return () => {
     dead = true;
     botTok++;
+    hintTok++;
+    hintEngine.dispose();
     engine.dispose();
     analyzer.dispose();
     unsub();

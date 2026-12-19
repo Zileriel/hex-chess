@@ -12,10 +12,10 @@ export class EngineClient {
     });
     this.worker.onmessage = (e) => {
       const p = this.pending;
-      if (p && p.id === e.data.id) {
-        this.pending = null;
-        p.resolve(e.data);
-      }
+      if (!p || p.id !== e.data.id) return;
+      if (e.data.partial) return void (p.onPartial && p.onPartial(e.data));
+      this.pending = null;
+      p.resolve(e.data);
     };
   }
 
@@ -26,11 +26,11 @@ export class EngineClient {
     this.spawn();
   }
 
-  run(position, opts) {
+  run(position, opts, onPartial) {
     this.cancel();
     return new Promise((resolve) => {
       const id = ++this.id;
-      this.pending = { id, resolve };
+      this.pending = { id, resolve, onPartial };
       this.worker.postMessage({ id, position: position.toJSON(), opts });
     });
   }
@@ -43,8 +43,12 @@ export class EngineClient {
     });
   }
 
-  analyze(position, { depth = 8, time = 1500, multi = 3 } = {}) {
-    return this.run(position, { depth, time, multi });
+  analyze(
+    position,
+    { depth = 8, time = 1500, multi = 3, stream = false } = {},
+    onPartial,
+  ) {
+    return this.run(position, { depth, time, multi, stream }, onPartial);
   }
 
   dispose() {
