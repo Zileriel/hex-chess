@@ -1,7 +1,7 @@
 import { PIECES } from "../core/pieces.js";
 import { cells } from "../core/board.js";
 import { positionFrom } from "../engine/setup.js";
-import { createSprite } from "./sprites.js";
+import { createSprite, spriteUrl } from "./sprites.js";
 import { openDialog, closeDialog } from "./dialog.js";
 
 const SQ = Math.sqrt(3) / 2;
@@ -20,13 +20,13 @@ const SPECIAL =
 
 function mini(t) {
   const s = 13,
-    mg = 18,
-    w = 11 * 1.5 * s + 2 * mg,
+    mg = 14,
+    w = 14 * s + 2 * mg,
     h = 20 * SQ * s + 2 * mg;
-  const xy = (c, y) => [mg + (c * 1.5 + 0.5) * s, mg + (10 - y) * SQ * s];
+  const xy = (c, y) => [mg + s + c * 1.5 * s, mg + (10 - y) * SQ * s];
   const pos = positionFrom({
-    w: t === "K" ? "Kf6" : `Kf1 ${t}f6`,
-    b: t === "P" ? "Kf11 Pg6 Pe6" : "Kf11",
+    w: `${t}e6`,
+    b: t === "P" ? "Pd6 Pf6" : "",
     side: 0,
   });
   let out = "";
@@ -41,12 +41,12 @@ function mini(t) {
       ? `<circle cx="${x}" cy="${y}" r="${s - 3}" class="rg" style="stroke-width:2"/>`
       : `<circle cx="${x}" cy="${y}" r="3.3" class="hd"/>`;
   });
-  for (let i = 0; i < 91; i++) {
+  for (let i = 0; i < cells.length; i++) {
     const p = pos.b[i];
     if (!p) continue;
     const [x, y] = xy(cells[i].c, cells[i].y);
     const node = createSprite(Object.keys(PIECES)[(p - 1) >> 1], (p - 1) & 1);
-    out += `<g transform="translate(${x} ${y}) scale(.46)">${node.outerHTML}</g>`;
+    out += `<g transform="translate(${x} ${y}) scale(${s / 40})">${node.outerHTML}</g>`;
   }
   return `<svg class="mini" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${out}</svg>`;
 }
@@ -55,7 +55,11 @@ export function openHelp(k = "K") {
   const tabs = [...Object.keys(PIECES), "X"]
     .map(
       (x) =>
-        `<button class="tab ${x === k ? "on" : ""}" data-a="tab:${x}">${x === "X" ? '<i class="bi bi-stars"></i> Special' : PIECES[x].glyph + " " + PIECES[x].name}</button>`,
+        `<button class="tab ${x === k ? "on" : ""}" data-a="tab:${x}">${
+          x === "X"
+            ? '<i class="bi bi-stars"></i> Special'
+            : `<img class="ti" src="${spriteUrl(x, 0)}" alt="">${PIECES[x].name}`
+        }</button>`,
     )
     .join("");
   const desc = k === "X" ? SPECIAL : PIECES[k].desc;

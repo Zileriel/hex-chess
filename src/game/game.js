@@ -95,16 +95,37 @@ export class Game {
         return {
           over: true,
           winner: p.side ^ 1,
+          by: "Checkmate",
           text: `Checkmate — ${p.side ? "White" : "Black"} wins`,
         };
-      return { over: true, winner: null, text: "Stalemate — draw" };
+      return {
+        over: true,
+        winner: null,
+        by: "Stalemate",
+        text: "Stalemate — draw",
+      };
     }
     if (p.hc >= 100)
-      return { over: true, winner: null, text: "Draw — 50-move rule" };
+      return {
+        over: true,
+        winner: null,
+        by: "50-move rule",
+        text: "Draw — 50-move rule",
+      };
     if (this.hashes.filter((h) => h === p.h).length >= 3)
-      return { over: true, winner: null, text: "Draw — threefold repetition" };
+      return {
+        over: true,
+        winner: null,
+        by: "Threefold repetition",
+        text: "Draw — threefold repetition",
+      };
     if (p.b.every((x) => !x || typeOf(x) === KING))
-      return { over: true, winner: null, text: "Draw — insufficient material" };
+      return {
+        over: true,
+        winner: null,
+        by: "Insufficient material",
+        text: "Draw — insufficient material",
+      };
     return { over: false };
   }
 }

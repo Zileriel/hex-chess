@@ -39,6 +39,7 @@ export class BoardView {
     this.L = {};
     for (const n of [
       "cells",
+      "hov",
       "coords",
       "hl",
       "marks",
@@ -78,6 +79,7 @@ export class BoardView {
   }
 
   drawCells() {
+    clear(this.L.hov);
     clear(this.L.cells);
     clear(this.L.coords);
 
@@ -96,24 +98,21 @@ export class BoardView {
 
     if (!this.coords) return;
 
-    const lab = (c, y, t) => {
-      const e = svgEl(
-        "text",
-        {
-          x: c * 1.5 * S,
-          y: (MAX_Y - y) * SQ * S,
-          class: "co",
-        },
+    const lab = (c, y, t, k, v) => {
+      const x = c * 1.5 * S,
+        yy = (MAX_Y - y) * SQ * S;
+      svgEl(
+        "circle",
+        { cx: x, cy: yy, r: 15, class: "cohit", "data-k": k, "data-v": v },
         this.L.coords,
       );
-
+      const e = svgEl("text", { x, y: yy, class: "co" }, this.L.coords);
       e.textContent = t;
     };
 
     // File labels.
-    for (let c = 0; c < FILES.length; c++) {
-      lab(c, -(heightOf(c) - 1) - 2, FILES[c]);
-    }
+    for (let c = 0; c < FILES.length; c++)
+      lab(c, -(heightOf(c) - 1) - 2, FILES[c], "f", c);
 
     // Rank labels.
     for (let r = 1; r <= MAX_RANK; r++) {
@@ -131,10 +130,25 @@ export class BoardView {
         }
       });
 
-      if (best) {
-        lab(best[0] - 1, best[1] + (r >= 7 ? 0.35 : 0), r);
-      }
+      if (best) lab(best[0] - 1, best[1] + (r >= 7 ? 0.35 : 0), r, "r", r);
     }
+  }
+
+  hover(k, v) {
+    clear(this.L.hov);
+    if (!k) return;
+    cells.forEach((q, i) => {
+      const hit =
+        k === "f"
+          ? q.c === v
+          : (this.flip ? heightOf(q.c) + 1 - q.r : q.r) === v;
+      if (hit)
+        svgEl(
+          "polygon",
+          { points: hexPts(this.P[i].x, this.P[i].y, S - 4.5), class: "hv" },
+          this.L.hov,
+        );
+    });
   }
 
   setCoords(v) {
@@ -233,7 +247,7 @@ export class BoardView {
       b.style.top = ((p.y - VB[1] - S * 0.62) / VB[3]) * 100 + "%";
       b.style.background = g.color;
       b.title = g.label;
-      b.innerHTML = `<i class="bi ${g.icon}"></i>`;
+      b.innerHTML = g.html || `<i class="bi ${g.icon}"></i>`;
       b.hidden = false;
       void b.offsetWidth;
       b.classList.add("pop");
@@ -438,7 +452,9 @@ export class BoardView {
 
   bind() {
     const svg = this.svg;
+
     svg.addEventListener("contextmenu", (e) => e.preventDefault());
+
     svg.addEventListener("pointerdown", (e) => {
       if (e.button === 2) {
         this.rs = this.cellAt(e);
@@ -465,6 +481,7 @@ export class BoardView {
         } catch (_) {}
       }
     });
+
     svg.addEventListener("pointermove", (e) => {
       if (this.rs >= 0) {
         const j = this.cellAt(e),
@@ -486,8 +503,19 @@ export class BoardView {
         this.els[d.from].style.transform = `translate(${p.x}px,${p.y}px)`;
       }
     });
+
+    this.L.coords.addEventListener("pointerover", (e) => {
+      const d = e.target.dataset;
+      if (d && d.k) this.hover(d.k, +d.v);
+    });
+
+    this.L.coords.addEventListener("pointerout", (e) => {
+      if (e.target.dataset && e.target.dataset.k) this.hover(null);
+    });
+
     this.onUp = (e) => this.up(e);
     this.onCancel = () => this.cancel();
+
     window.addEventListener("pointerup", this.onUp);
     window.addEventListener("pointercancel", this.onCancel);
   }

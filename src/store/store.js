@@ -1,4 +1,4 @@
-const KEY = "hexchess.v4";
+const KEY = "chex.v1";
 
 const defaults = {
   rating: 0,

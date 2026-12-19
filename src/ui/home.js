@@ -5,7 +5,7 @@ export function mountHome(root) {
   const d = store.get();
   root.innerHTML = `<section class="home">
     <div class="hero">
-      <div><h1>Hexchess</h1><p>Chess on a 91-hex board.</p></div>
+      <div><h1>Chex</h1><p>Chess on a hex board.</p></div>
       <div class="rating"><span>Your rating</span><b>${d.rating}</b></div>
     </div>
     <div class="modes">

@@ -316,9 +316,53 @@
   color: var(--mu);
 }
 .caps {
-  font-size: 15px;
-  letter-spacing: -2px;
+  display: flex;
+  align-items: center;
+  min-height: 18px;
+  margin-top: 2px;
+}
+.cap {
+  height: 18px;
+  width: auto;
+  margin-right: -7px;
+}
+.adv {
+  margin-left: 12px;
+  font-size: 12px;
+  font-weight: 700;
   color: var(--mu);
+}
+.clk {
+  min-width: 64px;
+  padding: 4px 9px;
+  text-align: center;
+  font:
+    700 15px ui-monospace,
+    Menlo,
+    monospace;
+  background: var(--bg);
+  border-radius: 6px;
+}
+.clk.on {
+  background: var(--ac);
+  color: #fff;
+}
+.clk.low {
+  color: var(--bad);
+}
+.clk.on.low {
+  background: var(--bad);
+  color: #fff;
+}
+.hv {
+  fill: #fff;
+  opacity: 0.45;
+  pointer-events: none;
+}
+.cohit {
+  fill: transparent;
+  pointer-events: all;
+  cursor: pointer;
 }
 .acc {
   padding: 2px 7px;

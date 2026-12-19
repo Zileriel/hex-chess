@@ -18,6 +18,19 @@ import { delta, friendDelta } from "../store/rating.js";
 import { play as sfx } from "./sound.js";
 import { openDialog, closeDialog } from "./dialog.js";
 import { applyTheme } from "./themes.js";
+import { spriteUrl } from "./sprites.js";
+
+const TIME = 10 * 60 * 1000;
+const STAT_KEYS = [
+  "brilliant",
+  "great",
+  "best",
+  "excellent",
+  "good",
+  "inaccuracy",
+  "mistake",
+  "blunder",
+];
 
 const TEMPLATE = `<section class="play">
   <div class="boardwrap">
@@ -41,9 +54,26 @@ const TEMPLATE = `<section class="play">
       <button class="tool" data-a="new"><i class="bi bi-plus-lg"></i><span>New game</span></button>
       <button class="tool" data-a="undo"><i class="bi bi-arrow-counterclockwise"></i><span>Undo</span></button>
       <button class="tool" data-a="flip"><i class="bi bi-arrow-down-up"></i><span>Flip</span></button>
+      <button class="tool" data-a="resign"><i class="bi bi-flag"></i><span>Resign</span></button>
     </div>
   </aside>
 </section>`;
+
+const fmtClock = (ms) => {
+  ms = Math.max(0, ms);
+  const s = Math.floor(ms / 1000);
+  if (ms < 10000) return `0:0${s}.${Math.floor((ms % 1000) / 100)}`;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+const pts = (code) => PIECES[TYPES[typeOf(code)]].points;
+
+function material(p) {
+  const m = [0, 0];
+  for (let i = 0; i < p.b.length; i++)
+    if (p.b[i]) m[colorOf(p.b[i])] += pts(p.b[i]);
+  return m;
+}
 
 export function mountPlay(root, params) {
   const mode = params.mode;
@@ -63,6 +93,9 @@ export function mountPlay(root, params) {
   let hintDepth = 0;
   let hintSig = "";
   let hintTok = 0;
+  let clock = [TIME, TIME];
+  let runSide = -1;
+  let tickAt = 0;
 
   const fired = new Set();
   const cfg = () => store.settings();
@@ -73,6 +106,42 @@ export function mountPlay(root, params) {
   const q = (s) => root.querySelector(s);
   const board = new BoardView(q(".boardwrap"), { grab, click, drop });
 
+  // ---------- clocks ----------
+  const clockNow = (c) =>
+    clock[c] - (runSide === c ? performance.now() - tickAt : 0);
+
+  function syncClock() {
+    const now = performance.now();
+    if (runSide >= 0)
+      clock[runSide] = Math.max(0, clock[runSide] - (now - tickAt));
+    tickAt = now;
+    runSide = !over && game && game.ply >= 1 ? game.pos.side : -1;
+  }
+
+  function tickClocks() {
+    if (dead || !game) return;
+    if (runSide >= 0 && !over && clockNow(runSide) <= 0) {
+      const s = runSide;
+      clock[s] = 0;
+      endGame({
+        over: true,
+        winner: s ^ 1,
+        by: "Timeout",
+        text: `${s ? "Black" : "White"} ran out of time`,
+      });
+      return;
+    }
+    root.querySelectorAll(".clk").forEach((el) => {
+      const c = +el.dataset.c,
+        t = clockNow(c);
+      el.textContent = fmtClock(t);
+      el.classList.toggle("low", t < 30000);
+      el.classList.toggle("on", runSide === c);
+    });
+  }
+  const clockTimer = setInterval(tickClocks, 100);
+
+  // ---------- game flow ----------
   function start() {
     botTok++;
     engine.cancel();
@@ -95,6 +164,9 @@ export function mountPlay(root, params) {
     over = null;
     listSig = "";
     hintSig = "";
+    clock = [TIME, TIME];
+    runSide = -1;
+    tickAt = performance.now();
     fired.clear();
     analyzer.reset(game);
     board.clearFx();
@@ -103,6 +175,7 @@ export function mountPlay(root, params) {
     board.setFlip(mode === "friend" ? false : human === 1);
     board.setPieces(game.pos.b);
     board.setBadges([]);
+    syncClock();
     wantInfo();
     render();
     if (mode === "bot" && game.pos.side !== human) think();
@@ -149,6 +222,8 @@ export function mountPlay(root, params) {
   function onInfo(ply) {
     tryGrade(ply);
     tryGrade(ply + 1);
+    const el = document.getElementById("ostats");
+    if (el && over) el.innerHTML = statCards();
     render();
   }
 
@@ -258,9 +333,10 @@ export function mountPlay(root, params) {
     );
     sel = -1;
     targets = [];
+    if (st.over) over = st;
+    syncClock();
     wantInfo();
     if (st.over) {
-      over = st;
       render();
       finish(st);
       return;
@@ -270,6 +346,40 @@ export function mountPlay(root, params) {
       if (game.pos.side !== human) think();
       else if (premoves.length) setTimeout(runPremove, 160);
     }
+  }
+
+  // ends the game without a move (resignation, timeout)
+  function endGame(st) {
+    if (over) return;
+    over = st;
+    botTok++;
+    engine.cancel();
+    busy = false;
+    premoves = [];
+    sel = -1;
+    targets = [];
+    syncClock();
+    wantInfo();
+    render();
+    finish(st);
+  }
+
+  function askResign() {
+    if (over) return;
+    openDialog(
+      `<h2>Resign game?</h2><p class="desc">This counts as a loss.</p><div class="actions"><button class="btn" data-a="no">Cancel</button><button class="btn primary" data-a="yes">Resign</button></div>`,
+      (a) => {
+        closeDialog();
+        if (a !== "yes" || over) return;
+        const loser = mode === "bot" ? human : game.pos.side;
+        endGame({
+          over: true,
+          winner: loser ^ 1,
+          by: "Resignation",
+          text: `${loser ? "Black" : "White"} resigned`,
+        });
+      },
+    );
   }
 
   function runPremove() {
@@ -322,6 +432,7 @@ export function mountPlay(root, params) {
     listSig = "";
     if (mode === "friend") board.setFlip(game.pos.side === 1);
     board.setPieces(game.pos.b);
+    syncClock();
     wantInfo();
     render();
     if (mode === "bot" && game.pos.side !== human) think();
@@ -341,6 +452,32 @@ export function mountPlay(root, params) {
       if (view > 0) analyzer.request(view - 1);
     }
     render();
+  }
+
+  function reviewGame() {
+    if (!cfg().live) store.setSetting("live", true);
+    for (let k = 0; k <= game.ply; k++) analyzer.request(k);
+    navigate(0);
+  }
+
+  // ---------- game over ----------
+  function statCards() {
+    const cnt = {};
+    game.grades.forEach((g, i) => {
+      if (!g || (mode === "bot" && (i & 1) !== human)) return;
+      cnt[g.grade] = (cnt[g.grade] || 0) + 1;
+    });
+    const top = STAT_KEYS.filter((k) => cnt[k])
+      .sort((a, b) => cnt[b] - cnt[a])
+      .slice(0, 3);
+    for (const k of ["best", "good", "blunder", "excellent", "mistake"])
+      if (top.length < 3 && !top.includes(k)) top.push(k);
+    return top
+      .map((k) => {
+        const g = GRADES[k];
+        return `<div class="stat-card"><span class="sc-ic" style="background:${g.color}"><i class="bi ${g.icon}"></i></span><b>${cnt[k] || 0}</b><small>${g.label}</small></div>`;
+      })
+      .join("");
   }
 
   function finish(st) {
@@ -370,13 +507,22 @@ export function mountPlay(root, params) {
       const after = store.addRating(d);
       line = `Rating ${before} → ${after} (+${after - before})`;
     }
+    const title =
+      st.winner === null ? "Draw" : `${st.winner ? "Black" : "White"} Won`;
     setTimeout(() => {
       if (dead) return;
       openDialog(
-        `<h2>${st.text}</h2><p class="desc">${line}</p><div class="actions"><button class="btn" data-a="review">Review</button><button class="btn primary" data-a="again">Play again</button></div>`,
+        `<div class="ov"><h2 class="ov-title">${title}</h2><p class="ov-sub">By ${st.by}</p>
+          <div class="ov-stats" id="ostats">${statCards()}</div>
+          <p class="ov-line">${line}</p>
+          <button class="btn primary wide" data-a="review"><i class="bi bi-search"></i> Game Review</button>
+          <div class="ov-row"><button class="btn" data-a="newgame">New game</button><button class="btn" data-a="rematch">Rematch</button></div></div>`,
         (a) => {
           closeDialog();
-          if (a === "again") start();
+          if (a === "review") reviewGame();
+          else if (a === "rematch") start();
+          else if (a === "newgame")
+            location.hash = mode === "bot" ? "#/bots" : "#/";
         },
       );
     }, 700);
@@ -394,6 +540,7 @@ export function mountPlay(root, params) {
     );
   }
 
+  // ---------- rendering ----------
   function accuracy(c) {
     const gs = game.grades.filter((g, i) => g && (i & 1) === c);
     return gs.length
@@ -403,26 +550,37 @@ export function mountPlay(root, params) {
 
   function rowHtml(c, p) {
     const isBot = mode === "bot" && c !== human;
-    const label =
-      mode === "friend" ? (c ? "Black" : "White") : isBot ? bot.name : "You";
-    const sub =
+    const title =
       mode === "friend"
-        ? "Local player"
+        ? c
+          ? "Black"
+          : "White"
         : isBot
-          ? `${bot.elo}`
-          : `${store.get().rating}`;
+          ? `${bot.name} (${bot.elo})`
+          : `You (${store.get().rating})`;
     const av = isBot
       ? `<span class="av"><img src="${bot.avatar}" alt="${bot.name}" /></span>`
       : mode === "friend"
         ? `<span class="av"><i class="bi bi-circle-fill" style="color:${c ? "#2a2e35" : "#f3f1ea"}"></i></span>`
         : '<span class="av"><i class="bi bi-person-fill"></i></span>';
-    let caps = "";
+    const got = [];
     game.captures.slice(0, view).forEach((cp, k) => {
-      if (cp && (k & 1) === c) caps += PIECES[TYPES[typeOf(cp)]].glyph;
+      if (cp && (k & 1) === c) got.push(cp);
     });
+    got.sort((a, b) => pts(b) - pts(a));
+    const m = material(p),
+      adv = m[c] - m[c ^ 1];
+    const caps =
+      got
+        .map(
+          (cp) =>
+            `<img class="cap" src="${spriteUrl(TYPES[typeOf(cp)], colorOf(cp))}" alt="">`,
+        )
+        .join("") + (adv > 0 ? `<span class="adv">+${adv}</span>` : "");
     const acc = cfg().live ? accuracy(c) : null;
     const on = !over && view === game.ply && p.side === c;
-    return `${av}<div class="nm"><b>${label}</b><small>${sub}</small></div><span class="caps">${caps}</span>${acc !== null ? `<span class="acc" title="Accuracy">${acc}%</span>` : ""}<span class="turn ${on ? "on" : ""}"></span>`;
+    const t = clockNow(c);
+    return `${av}<div class="nm"><b>${title}</b><div class="caps">${caps}</div></div>${acc !== null ? `<span class="acc" title="Accuracy">${acc}%</span>` : ""}<span class="clk${runSide === c ? " on" : ""}${t < 30000 ? " low" : ""}" data-c="${c}">${fmtClock(t)}</span><span class="turn ${on ? "on" : ""}"></span>`;
   }
 
   function renderMoves() {
@@ -476,13 +634,24 @@ export function mountPlay(root, params) {
       p.side !== human
     )
       return [];
-
     return (hintLines || [])
       .slice(0, 3)
       .map((l, r) => ({ f: l.move & 127, t: (l.move >> 7) & 127, rank: r }));
   }
 
   function badgeList() {
+    if (over && view === game.ply) {
+      const k = game.pos.k;
+      return over.winner === null
+        ? [
+            { sq: k[0], grade: "draw" },
+            { sq: k[1], grade: "draw" },
+          ]
+        : [
+            { sq: k[over.winner], grade: "win" },
+            { sq: k[over.winner ^ 1], grade: "lose" },
+          ];
+    }
     if (!cfg().live || view < 1) return [];
     const w = view % 2 ? view : view - 1;
     const out = [];
@@ -526,7 +695,9 @@ export function mountPlay(root, params) {
         : mode === "friend"
           ? `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""}`
           : p.side === human
-            ? "Your move" + (p.inCheck() ? " — check" : "")
+            ? "Your move" +
+              (p.inCheck() ? " — check" : "") +
+              (cfg().hints && hintDepth ? ` · hint depth ${hintDepth}` : "")
             : `${bot.name} is thinking…`;
     renderMoves();
     updateEval();
@@ -540,6 +711,7 @@ export function mountPlay(root, params) {
     const act = a.dataset.a;
     if (act === "new") askNew();
     else if (act === "undo") undo();
+    else if (act === "resign") askResign();
     else if (act === "prev") navigate(view - 1);
     else if (act === "next") navigate(view + 1);
     else if (act === "flip") {
@@ -575,6 +747,7 @@ export function mountPlay(root, params) {
     dead = true;
     botTok++;
     hintTok++;
+    clearInterval(clockTimer);
     hintEngine.dispose();
     engine.dispose();
     analyzer.dispose();

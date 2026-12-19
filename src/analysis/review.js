@@ -7,6 +7,8 @@ import {
 } from "../engine/position.js";
 import { MATE } from "../engine/search.js";
 
+const CROWN = `<svg viewBox="0 0 16 16" width="1em" height="1em" fill="currentColor"><path d="M1 12h14v2H1zM1 4l3.5 4L8 2l3.5 6L15 4l-1 7H2z"/></svg>`;
+
 export const GRADES = {
   brilliant: { label: "Brilliant", icon: "bi-stars", color: "#1baca6" },
   great: { label: "Great move", icon: "bi-exclamation-lg", color: "#5b8baf" },
@@ -21,6 +23,9 @@ export const GRADES = {
   inaccuracy: { label: "Inaccuracy", icon: "bi-dash-lg", color: "#e0b020" },
   mistake: { label: "Mistake", icon: "bi-question-lg", color: "#e58f2a" },
   blunder: { label: "Blunder", icon: "bi-x-lg", color: "#ca3431" },
+  win: { label: "Winner", html: CROWN, color: "#e0b020" },
+  lose: { label: "Lost", icon: "bi-flag-fill", color: "#ca3431" },
+  draw: { label: "Draw", icon: "bi-pause-fill", color: "#8c9a86" },
 };
 
 export const winPct = (cp) =>
