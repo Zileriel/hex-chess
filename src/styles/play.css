@@ -233,28 +233,6 @@
   opacity: 0;
   transition: opacity 0.25s;
 }
-.pb {
-  fill: var(--pf);
-  stroke: var(--pl);
-  stroke-width: 2.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.pd {
-  fill: none;
-  stroke: var(--pl);
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.pk {
-  fill: var(--pl);
-}
-.pa {
-  fill: #7da9ff;
-  stroke: var(--pl);
-  stroke-width: 1.4;
-}
 
 .badge {
   position: absolute;
