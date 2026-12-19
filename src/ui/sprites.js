@@ -4,7 +4,7 @@ import { PIECES } from "../core/pieces.js";
 const SCALE = 0.55;
 
 export const spriteUrl = (type, color) =>
-  `assets/pieces/${color ? "black" : "white"}/${PIECES[type].Name.toLowerCase()}.svg`;
+  `assets/pieces/${color ? "black" : "white"}/${PIECES[type].name.toLowerCase()}.svg`;
 
 export function createSprite(type, color) {
   const g = svgEl("g", {
