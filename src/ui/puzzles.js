@@ -214,7 +214,7 @@ export function mountPuzzle(root, params) {
     }
     sfx("correct");
     if (nextPz) {
-      say(txt + " Loading the next puzzle…", "ok");
+      say(txt, "ok");
       later(() => (location.hash = "#/puzzle/" + nextPz.id), 1000);
     } else say(txt + " That was the last puzzle!", "ok");
   }
