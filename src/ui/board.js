@@ -357,18 +357,13 @@ export class BoardView {
     const tip = { x: q.x - ux * 4, y: q.y - uy * 4 };
     const base = { x: tip.x - ux * head, y: tip.y - uy * head };
     const g = svgEl("g", { class: "arr " + cls }, this.L.arrows);
-    svgEl(
-      "line",
-      { x1: p.x, y1: p.y, x2: base.x + ux * 2, y2: base.y + uy * 2 },
-      g,
-    );
-    svgEl(
-      "polygon",
-      {
-        points: `${tip.x},${tip.y} ${base.x - uy * hw},${base.y + ux * hw} ${base.x + uy * hw},${base.y - ux * hw}`,
-      },
-      g,
-    );
+    const x2 = base.x + ux * 2,
+      y2 = base.y + uy * 2;
+    const pts = `${tip.x},${tip.y} ${base.x - uy * hw},${base.y + ux * hw} ${base.x + uy * hw},${base.y - ux * hw}`;
+    svgEl("line", { x1: p.x, y1: p.y, x2, y2, class: "ol" }, g);
+    svgEl("polygon", { points: pts, class: "ol" }, g);
+    svgEl("line", { x1: p.x, y1: p.y, x2, y2 }, g);
+    svgEl("polygon", { points: pts }, g);
   }
 
   draw() {

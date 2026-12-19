@@ -188,6 +188,29 @@
 .arr.pre polygon {
   display: none;
 }
+.arr .ol {
+  stroke: #14181e;
+  stroke-linejoin: round;
+}
+.arr line.ol {
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+.arr polygon.ol {
+  fill: #14181e;
+  stroke-width: 5;
+}
+.arr.user line.ol,
+.arr.hint line.ol {
+  stroke: #14181e;
+}
+.arr.user polygon.ol,
+.arr.hint polygon.ol {
+  fill: #14181e;
+}
+.arr.pre .ol {
+  display: none;
+}
 
 .pc {
   overflow: visible;
