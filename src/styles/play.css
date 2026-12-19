@@ -322,9 +322,8 @@
   margin-top: 2px;
 }
 .cap {
-  height: 18px;
+  height: 15px;
   width: auto;
-  margin-right: -7px;
 }
 .adv {
   margin-left: 12px;
@@ -365,6 +364,7 @@
   cursor: pointer;
 }
 .acc {
+  display: none;
   padding: 2px 7px;
   background: var(--bg);
   border-radius: 6px;
@@ -405,6 +405,11 @@
     13px ui-monospace,
     Menlo,
     monospace;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.moves::-webkit-scrollbar {
+  display: none;
 }
 .no {
   padding: 4px 0;

@@ -257,7 +257,7 @@ dialog h2 {
   overflow: visible;
 }
 .mini .hd {
-  fill: var(--mu);
+  fill: var(--bg);
 }
 .ov {
   text-align: center;

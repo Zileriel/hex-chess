@@ -66,7 +66,7 @@ const fmtClock = (ms) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-const pts = (code) => PIECES[TYPES[typeOf(code)]].points;
+const pts = (code) => Number(String(PIECES[TYPES[typeOf(code)]].value)[0]);
 
 function material(p) {
   const m = [0, 0];
@@ -695,9 +695,7 @@ export function mountPlay(root, params) {
         : mode === "friend"
           ? `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""}`
           : p.side === human
-            ? "Your move" +
-              (p.inCheck() ? " — check" : "") +
-              (cfg().hints && hintDepth ? ` · hint depth ${hintDepth}` : "")
+            ? "Your move" + (p.inCheck() ? " — check" : "") + cfg().hints
             : `${bot.name} is thinking…`;
     renderMoves();
     updateEval();
