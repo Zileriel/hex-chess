@@ -21,7 +21,7 @@ export const PIECES = {
     king: true,
     step: [0, 1, 2, 3, 4, 5],
     glyph: "♚",
-    desc: "Moves one tile in any of the 6 edge directions or to any of the 6 diagonally adjacent tiles. It can never move into check.",
+    desc: "Moves one hex in any of the 6 edge directions. It can never move into check.",
     art: {
       body: "M-18 20 Q-21 16 -15 12 L-12 6 L-12 -7 Q-12 -12 -7 -12 L-4 -12 L-4 -20 L-10 -20 L-10 -25 L-4 -25 L-4 -31 L4 -31 L4 -25 L10 -25 L10 -20 L4 -20 L4 -12 L8 -12 Q13 -12 13 -7 L13 6 L16 12 Q21 16 18 20 Q0 24 -18 20Z",
       detail: ["M-11 1 L11 1 M-11 10 L11 10"],
@@ -30,11 +30,11 @@ export const PIECES = {
   Q: {
     name: "Queen",
     letter: "Q",
-    value: 850,
-    slide: [0, 1, 2, 3, 4, 5, 6, 7],
+    value: 950,
+    slide: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     center: 2,
     glyph: "♛",
-    desc: "Slides any distance in all 8 directions: the 6 edge-touching lines plus both horizontal lines through the hex corners.",
+    desc: "Slides any distance in all 12 directions: the 6 edge directions plus the 6 diagonals through the hex corners.",
     art: {
       body: "M-18 20 Q-21 16 -15 12 L-13 5 L-18 -10 Q-19 -15 -15 -15 Q-12 -15 -10 -10 L-5 -1 L-3 -19 Q-2 -24 1 -24 Q4 -24 4 -19 L6 -1 L12 -12 Q15 -17 18 -13 Q21 -10 17 -5 L13 6 L15 12 Q21 16 18 20 Q0 24 -18 20Z",
       detail: ["M-12 13 Q0 17 12 13"],
@@ -48,11 +48,11 @@ export const PIECES = {
   R: {
     name: "Rook",
     letter: "R",
-    value: 300,
-    slide: [0, 3, 6, 7],
+    value: 500,
+    slide: [0, 1, 2, 3, 4, 5],
     castleRook: true,
     glyph: "♜",
-    desc: "Slides any distance vertically, or horizontally through the hex corners (each step skips one column).",
+    desc: "Slides any distance along the 6 edge directions: vertically and along the 4 slanted lines.",
     art: {
       body: "M-17 20 Q-20 17 -16 13 L-13 10 L-13 -10 L-17 -10 L-17 -23 L-7 -23 L-7 -17 L-3 -17 L-3 -23 L7 -23 L7 -17 L11 -17 L11 -23 L18 -23 L18 -10 L13 -10 L13 10 L16 13 Q20 17 17 20 Q0 24 -17 20Z",
       detail: ["M-12 -5 L12 -5 M-12 9 L12 9"],
@@ -61,11 +61,11 @@ export const PIECES = {
   B: {
     name: "Bishop",
     letter: "B",
-    value: 500,
-    slide: [1, 2, 4, 5],
+    value: 300,
+    slide: [6, 7, 8, 9, 10, 11],
     pair: 30,
     glyph: "♝",
-    desc: "Slides any distance along the 4 slanted lines. It never moves vertically.",
+    desc: "Slides any distance along the 6 diagonals through the hex corners. It always stays on one colour.",
     art: {
       body: "M-16 20 Q-19 16 -13 12 L-7 8 Q-14 0 -11 -9 Q-8 -19 0 -25 Q8 -19 11 -9 Q14 0 7 8 L13 12 Q19 16 16 20 Q0 24 -16 20Z",
       detail: ["M-5 -14 L5 -4"],

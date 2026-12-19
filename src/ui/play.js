@@ -375,8 +375,8 @@ export function mountPlay(root, params) {
       mode === "friend"
         ? "Local player"
         : isBot
-          ? `Rated ${bot.elo}`
-          : `Rating ${store.get().rating}`;
+          ? `${bot.elo}`
+          : `${store.get().rating}`;
     const av = isBot
       ? `<span class="av"><img src="${bot.avatar}" alt="${bot.name}" /></span>`
       : mode === "friend"

@@ -39,14 +39,20 @@ export const name = (i) => FILES[cells[i].c] + cells[i].r;
 export const mirror = (i) => at(cells[i].c, -cells[i].y);
 
 export const DIRS = [
+  // Edges
   [0, 2],
   [1, 1],
   [1, -1],
   [0, -2],
   [-1, -1],
   [-1, 1],
+  // Diagonals
   [2, 0],
   [-2, 0],
+  [1, 3],
+  [-1, 3],
+  [1, -3],
+  [-1, -3],
 ];
 
 export const rays = cells.map((q) =>
