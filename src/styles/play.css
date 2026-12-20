@@ -17,7 +17,7 @@
 .board {
   position: relative;
   height: 100%;
-  aspect-ratio: 15.3 / 20.7;
+  aspect-ratio: 15.8 / 20.7;
 }
 .bd {
   display: block;
@@ -26,6 +26,21 @@
   user-select: none;
   touch-action: none;
   cursor: grab;
+}
+.boardwrap {
+  justify-content: center;
+  gap: 8px;
+}
+.evalbar {
+  width: 12px;
+}
+.evallab {
+  display: none;
+}
+.boardwrap:has(#eb:not([hidden]))::after {
+  content: "";
+  flex: none;
+  width: 12px;
 }
 .evalcol {
   display: flex;

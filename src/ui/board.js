@@ -6,7 +6,7 @@ import { createSprite } from "./sprites.js";
 
 const S = 40;
 const SQ = Math.sqrt(3) / 2;
-const VB = [-2.4 * S, -1.6 * S, 15.3 * S, 20.7 * S];
+const VB = [-1.9 * S, -1.6 * S, 15.8 * S, 20.7 * S];
 const MAX_Y = MAX_RANK - 1;
 const colH = (c) => 11 - Math.abs(c - 5);
 const hexPts = (x, y, r) =>

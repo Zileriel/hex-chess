@@ -92,7 +92,13 @@ export function mountPlay(root, params) {
   let hintLines = null;
   let hintDepth = 0;
   let hintSig = "";
+  let hintPosSig = "";
   let hintTok = 0;
+  let evalLive = null;
+  let evalKey = "";
+  let evalTok = 0;
+  let sb = null;
+  let anaLast = null;
   let clock = [TIME, TIME];
   let runSide = -1;
   let tickAt = 0;
@@ -102,9 +108,15 @@ export function mountPlay(root, params) {
   const engine = new EngineClient();
   const analyzer = new Analyzer((ply) => onInfo(ply));
   const hintEngine = new EngineClient();
+  const evalEngine = new EngineClient();
   root.innerHTML = TEMPLATE;
   const q = (s) => root.querySelector(s);
   const board = new BoardView(q(".boardwrap"), { grab, click, drop });
+
+  const curSig = () =>
+    sb ? "s:" + sb.ply + ":" + sb.pos.h : "g:" + game.hashes[view];
+  const viewPosition = () =>
+    sb ? sb.pos : view === game.ply ? game.pos : game.positionAt(view);
 
   // ---------- clocks ----------
   const clockNow = (c) =>
@@ -162,6 +174,11 @@ export function mountPlay(root, params) {
     premoves = [];
     busy = false;
     over = null;
+    sb = null;
+    anaLast = null;
+    evalLive = null;
+    evalKey = "";
+    hintPosSig = "";
     listSig = "";
     hintSig = "";
     clock = [TIME, TIME];
@@ -189,32 +206,59 @@ export function mountPlay(root, params) {
       if (game.ply > 0) analyzer.request(game.ply - 1);
     }
     syncHints();
+    syncEval();
   }
 
   function syncHints() {
+    const review = !!over;
+    const p = review ? viewPosition() : game.pos;
     const want =
       cfg().hints &&
-      mode === "bot" &&
-      !over &&
       !dead &&
-      game.pos.side === human &&
-      game.legal().length > 0;
-    const sig = want ? game.ply + ":" + game.pos.h : "";
+      (review || (mode === "bot" && game.pos.side === human)) &&
+      p.legal().length > 0;
+    const posSig = review ? curSig() : "g:" + game.hashes[game.ply];
+    const sig = want ? (review ? "r:" : "l:") + posSig : "";
     if (sig === hintSig) return;
     hintSig = sig;
+    hintPosSig = want ? posSig : "";
     hintLines = null;
     hintDepth = 0;
     const tok = ++hintTok;
     hintEngine.cancel();
     if (!want) return;
     hintEngine.analyze(
-      Position.from(game.pos.toJSON()),
+      Position.from(p.toJSON()),
       { depth: 40, time: 120000, multi: 3, stream: true },
       (m) => {
         if (tok !== hintTok || dead) return;
         hintLines = m.lines;
         hintDepth = m.depth;
+
+        if (m.lines.length)
+          evalLive = { sig: posSig, score: m.lines[0].score, depth: m.depth };
+
         render();
+      },
+    );
+  }
+
+  function syncEval() {
+    const sig = curSig();
+    const want = cfg().live && !dead && !(busy && !over) && hintPosSig !== sig;
+    const key = want ? sig : "";
+    if (key === evalKey) return;
+    evalKey = key;
+    const tok = ++evalTok;
+    evalEngine.cancel();
+    if (!want) return;
+    evalEngine.analyze(
+      Position.from(viewPosition().toJSON()),
+      { depth: 40, time: 60000, multi: 1, stream: true },
+      (m) => {
+        if (tok !== evalTok || dead || !m.lines.length) return;
+        evalLive = { sig, score: m.lines[0].score, depth: m.depth };
+        updateEval();
       },
     );
   }
@@ -268,7 +312,17 @@ export function mountPlay(root, params) {
     (mode === "friend" || (game.pos.side === human && !busy));
 
   function grab(i) {
-    if (over || view !== game.ply) return false;
+    if (over) {
+      const p = viewPosition();
+      if (!p.b[i] || colorOf(p.b[i]) !== p.side) return false;
+      targets = p.legal().filter((m) => (m & 127) === i);
+      sel = i;
+      render();
+      return true;
+    }
+
+    if (view !== game.ply) return false;
+
     const p = game.pos,
       c = p.b[i] ? colorOf(p.b[i]) : -1;
     if (c !== (mode === "friend" ? p.side : human)) return false;
@@ -282,7 +336,7 @@ export function mountPlay(root, params) {
   }
 
   function click(i) {
-    if (view !== game.ply) return;
+    if (!over && view !== game.ply) return;
     if (sel >= 0 && i >= 0 && targets.some((m) => ((m >> 7) & 127) === i))
       return void commit(sel, i);
     sel = -1;
@@ -303,6 +357,10 @@ export function mountPlay(root, params) {
       render();
       return false;
     }
+    if (over) {
+      anaMove(m);
+      return true;
+    }
     if (canMove()) {
       applyMove(m);
       return true;
@@ -313,6 +371,31 @@ export function mountPlay(root, params) {
     return false;
   }
 
+  const moveSound = (info) =>
+    info.check
+      ? "check"
+      : info.flag === 3
+        ? "castle"
+        : info.flag === 4
+          ? "promote"
+          : info.cap
+            ? "capture"
+            : "move";
+
+  function anaMove(m) {
+    if (!sb) sb = new Game(Position.from(viewPosition().toJSON()));
+    const info = sb.play(m);
+    anaLast = [m & 127, (m >> 7) & 127];
+    board.setPieces(sb.pos.b, m);
+    board.moveFx(m, !!info.cap, info.check ? sb.pos.k[sb.pos.side] : -1);
+    sfx(moveSound(info));
+    sel = -1;
+    targets = [];
+    syncHints();
+    syncEval();
+    render();
+  }
+
   function applyMove(m) {
     const info = game.play(m);
     const st = game.status();
@@ -320,17 +403,7 @@ export function mountPlay(root, params) {
     if (mode === "friend") board.setFlip(game.pos.side === 1);
     board.setPieces(game.pos.b, m);
     board.moveFx(m, !!info.cap, info.check ? game.pos.k[game.pos.side] : -1);
-    sfx(
-      info.check
-        ? "check"
-        : info.flag === 3
-          ? "castle"
-          : info.flag === 4
-            ? "promote"
-            : info.cap
-              ? "capture"
-              : "move",
-    );
+    sfx(moveSound(info));
     sel = -1;
     targets = [];
     if (st.over) over = st;
@@ -348,7 +421,6 @@ export function mountPlay(root, params) {
     }
   }
 
-  // ends the game without a move (resignation, timeout)
   function endGame(st) {
     if (over) return;
     over = st;
@@ -398,6 +470,7 @@ export function mountPlay(root, params) {
   async function think() {
     busy = true;
     const tok = ++botTok;
+    syncEval();
     render();
     const t0 = performance.now();
     const r = await engine.bot(Position.from(game.pos.toJSON()), bot);
@@ -413,7 +486,21 @@ export function mountPlay(root, params) {
   }
 
   function undo() {
-    if (over || game.ply === 0) return;
+    if (over) {
+      if (sb && sb.ply > 0) {
+        sb.undo(1);
+        anaLast = null;
+        sel = -1;
+        targets = [];
+        board.setPieces(sb.pos.b);
+        syncHints();
+        syncEval();
+        render();
+      }
+      return;
+    }
+    if (game.ply === 0) return;
+
     botTok++;
     engine.cancel();
     busy = false;
@@ -440,8 +527,13 @@ export function mountPlay(root, params) {
 
   function navigate(k) {
     k = Math.max(0, Math.min(game.ply, k));
-    if (k === view) return;
-    const forward = k === view + 1;
+    const wasSb = !!sb;
+    if (wasSb) {
+      sb = null;
+      anaLast = null;
+    }
+    if (k === view && !wasSb) return;
+    const forward = !wasSb && k === view + 1;
     view = k;
     sel = -1;
     targets = [];
@@ -451,6 +543,8 @@ export function mountPlay(root, params) {
       analyzer.request(view);
       if (view > 0) analyzer.request(view - 1);
     }
+    syncHints();
+    syncEval();
     render();
   }
 
@@ -567,6 +661,10 @@ export function mountPlay(root, params) {
     game.captures.slice(0, view).forEach((cp, k) => {
       if (cp && (k & 1) === c) got.push(cp);
     });
+    if (sb)
+      sb.captures.forEach((cp, k) => {
+        if (cp && (sb.snaps[0].side ^ (k & 1)) === c) got.push(cp);
+      });
     got.sort((a, b) => pts(b) - pts(a));
     const m = material(p),
       adv = m[c] - m[c ^ 1];
@@ -615,24 +713,25 @@ export function mountPlay(root, params) {
     if (!on) return;
     const bottom = board.flip ? 1 : 0;
     q("#ebar").dataset.bottom = bottom ? "b" : "w";
-    const info = analyzer.info(view);
+    const info =
+      evalLive && evalLive.sig === curSig()
+        ? evalLive
+        : sb
+          ? null
+          : analyzer.info(view);
     if (!info) return;
     const w = winPct(info.score),
       pct = bottom ? 100 - w : w;
     q("#ef").style.height = pct.toFixed(1) + "%";
     const t = q("#et");
     t.textContent = fmtScore(info.score);
+    t.title = info.depth ? "Depth " + info.depth : "";
     t.className = info.score >= 0 === (bottom === 0) ? "bot" : "top";
   }
 
   function hintArrows(p) {
-    if (
-      !cfg().hints ||
-      mode !== "bot" ||
-      view !== game.ply ||
-      over ||
-      p.side !== human
-    )
+    if (!cfg().hints) return [];
+    if (!over && (mode !== "bot" || view !== game.ply || p.side !== human))
       return [];
     return (hintLines || [])
       .slice(0, 3)
@@ -640,6 +739,7 @@ export function mountPlay(root, params) {
   }
 
   function badgeList() {
+    if (sb) return [];
     if (over && view === game.ply) {
       const k = game.pos.k;
       return over.winner === null
@@ -666,19 +766,20 @@ export function mountPlay(root, params) {
 
   function render() {
     if (dead) return;
-    const p = view === game.ply ? game.pos : game.positionAt(view);
+    const p = viewPosition();
     const lm = view > 0 ? game.moves[view - 1] : 0;
-    const live = view === game.ply;
+    const live = !sb && view === game.ply;
+    const interactive = live || !!over;
     const tg =
-      cfg().legal && live
+      cfg().legal && interactive
         ? targets.map((m) => {
             const to = (m >> 7) & 127;
-            return { to, cap: !!game.pos.b[to] || m >> 14 === 2 };
+            return { to, cap: !!p.b[to] || m >> 14 === 2 };
           })
         : [];
     board.setOverlay({
-      last: lm ? [lm & 127, (lm >> 7) & 127] : null,
-      sel: live ? sel : -1,
+      last: sb ? anaLast : lm ? [lm & 127, (lm >> 7) & 127] : null,
+      sel: interactive ? sel : -1,
       check: p.inCheck() ? p.k[p.side] : -1,
       targets: tg,
       pre: premoves,
@@ -688,15 +789,22 @@ export function mountPlay(root, params) {
     const bottom = board.flip ? 1 : 0;
     q("#pt").innerHTML = rowHtml(bottom ^ 1, p);
     q("#pb").innerHTML = rowHtml(bottom, p);
-    q("#st").textContent = !live
-      ? `Move ${view} of ${game.ply}`
-      : over
-        ? over.text
-        : mode === "friend"
-          ? `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""}`
-          : p.side === human
-            ? "Your move" + (p.inCheck() ? " — check" : "")
-            : `${bot.name} is thinking…`;
+    const hd = cfg().hints && hintDepth ? ` · hint depth ${hintDepth}` : "";
+    let st;
+    if (sb) {
+      const so = sb.status();
+      st = so.over
+        ? so.text + " · analysis"
+        : `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""} · analysis, not recorded${hd}`;
+    } else if (!live)
+      st = `Move ${view} of ${game.ply}${over ? " · move a piece to analyse" + hd : ""}`;
+    else if (over) st = over.text + hd;
+    else if (mode === "friend")
+      st = `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""}`;
+    else if (p.side === human)
+      st = "Your move" + (p.inCheck() ? " — check" : "") + hd;
+    else st = `${bot.name} is thinking…`;
+    q("#st").textContent = st;
     renderMoves();
     updateEval();
   }
@@ -745,8 +853,10 @@ export function mountPlay(root, params) {
     dead = true;
     botTok++;
     hintTok++;
+    evalTok++;
     clearInterval(clockTimer);
     hintEngine.dispose();
+    evalEngine.dispose();
     engine.dispose();
     analyzer.dispose();
     unsub();
