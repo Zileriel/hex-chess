@@ -34,9 +34,6 @@
 .evalbar {
   width: 12px;
 }
-.evallab {
-  display: none;
-}
 .boardwrap:has(#eb:not([hidden]))::after {
   content: "";
   flex: none;
@@ -722,5 +719,8 @@ body.blunder-flash::after {
   }
   .moves {
     max-height: 170px;
+  }
+  .evallab {
+    width: 0;
   }
 }

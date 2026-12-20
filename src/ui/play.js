@@ -789,20 +789,18 @@ export function mountPlay(root, params) {
     const bottom = board.flip ? 1 : 0;
     q("#pt").innerHTML = rowHtml(bottom ^ 1, p);
     q("#pb").innerHTML = rowHtml(bottom, p);
-    const hd = cfg().hints && hintDepth ? ` · hint depth ${hintDepth}` : "";
     let st;
     if (sb) {
       const so = sb.status();
       st = so.over
         ? so.text + " · analysis"
-        : `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""} · analysis, not recorded${hd}`;
-    } else if (!live)
-      st = `Move ${view} of ${game.ply}${over ? " · move a piece to analyse" + hd : ""}`;
-    else if (over) st = over.text + hd;
+        : `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""}`;
+    } else if (!live) st = `Move ${view} of ${game.ply}`;
+    else if (over) st = over.text;
     else if (mode === "friend")
       st = `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""}`;
     else if (p.side === human)
-      st = "Your move" + (p.inCheck() ? " — check" : "") + hd;
+      st = "Your move" + (p.inCheck() ? " — check" : "");
     else st = `${bot.name} is thinking…`;
     q("#st").textContent = st;
     renderMoves();
