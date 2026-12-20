@@ -695,7 +695,7 @@ export function mountPlay(root, params) {
         : mode === "friend"
           ? `${p.side ? "Black" : "White"} to move${p.inCheck() ? " — check" : ""}`
           : p.side === human
-            ? "Your move" + (p.inCheck() ? " — check" : "") + cfg().hints
+            ? "Your move" + (p.inCheck() ? " — check" : "")
             : `${bot.name} is thinking…`;
     renderMoves();
     updateEval();
