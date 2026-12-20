@@ -329,6 +329,7 @@
 }
 .caps {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   min-height: 18px;
   margin-top: 2px;
